@@ -17,7 +17,7 @@ export const ZONES: Zone[] = [
   {
     id: 'stage',
     name: 'Main stage',
-    color: '#FF5B3A',
+    color: '#FF5A1F',
     pin: [2.6, 3.6, -3.6],
     view: [3.5, 4.2, 4.5, 2.6, 1.2, -3.4],
     blurb: 'Kickoff, workshops and the Sunday listening party all happen here.',
@@ -26,7 +26,7 @@ export const ZONES: Zone[] = [
   {
     id: 'pods',
     name: 'Producer pods',
-    color: '#3EE0B5',
+    color: '#2B2B2E',
     pin: [-3.6, 2.4, 1.6],
     view: [-3.2, 5.2, 8.2, -3.6, 0.4, 1.4],
     blurb: 'Long tables, power everywhere, and enough room to spread out a controller.',
@@ -35,7 +35,7 @@ export const ZONES: Zone[] = [
   {
     id: 'booths',
     name: 'Vocal booths',
-    color: '#FF8AD8',
+    color: '#8C8F95',
     pin: [-6.2, 3.4, -3.4],
     view: [-2.6, 3.4, 1.2, -6.2, 1.2, -3.6],
     blurb: 'Quiet(ish) pods with mics for vocals, raps and instrument takes. Book a slot.',
@@ -44,7 +44,7 @@ export const ZONES: Zone[] = [
   {
     id: 'lounge',
     name: 'Lounge',
-    color: '#FFD23F',
+    color: '#C9A47E',
     pin: [4.4, 2.2, 2.8],
     view: [8.2, 4.4, 8.6, 4.4, 0.4, 2.6],
     blurb: 'Couches, plants and the lo-fi nap zone. Recharge, then go back in.',
@@ -53,7 +53,7 @@ export const ZONES: Zone[] = [
   {
     id: 'fuel',
     name: 'Fuel bar',
-    color: '#6CC6FF',
+    color: '#B5B0A7',
     pin: [7, 2.6, -1.4],
     view: [10.5, 4.2, 2.8, 7, 0.8, -1.4],
     blurb: 'Coffee, snacks and every meal for the full 24 hours.',

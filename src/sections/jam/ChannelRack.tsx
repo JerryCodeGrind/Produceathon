@@ -31,7 +31,7 @@ export async function handleDrop(dt: DataTransfer, onSound: (sound: string) => v
 
 const accepts = (e: DragEvent) => e.dataTransfer.types.includes(DND_TYPE) || e.dataTransfer.types.includes('Files')
 
-function TrackRow({ track, index, armed, onArmedUse }: { track: Track; index: number; armed: string | null; onArmedUse: () => void }) {
+function TrackRow({ track, armed, onArmedUse }: { track: Track; armed: string | null; onArmedUse: () => void }) {
   const step = useJam((s) => s.step)
   const customNames = useJam((s) => s.customNames)
   const anySolo = useJam((s) => s.tracks.some((t) => t.solo))
@@ -88,7 +88,6 @@ function TrackRow({ track, index, armed, onArmedUse }: { track: Track; index: nu
         >
           <span className="rack__dot" />
           <span className="rack__label">{soundLabel(track.sound, customNames)}</span>
-          <span className="rack__idx mono">{String(index + 1).padStart(2, '0')}</span>
         </button>
         <button className={`rack__btn ${track.muted ? 'is-on' : ''}`} onClick={() => toggleMute(track.id)} aria-label="Mute">
           M
@@ -142,17 +141,17 @@ export default function ChannelRack({ armed, clearArmed }: { armed: string | nul
   return (
     <div className="rack">
       <div className="rack__ruler mono">
-        <span className="rack__ruler-head">CHANNEL RACK</span>
+        <span className="rack__ruler-head">Pattern</span>
         <div className="rack__ruler-steps">
           {Array.from({ length: STEPS }, (_, i) => (
             <span key={i} className={i === step ? 'is-now' : ''}>
-              {i % 4 === 0 ? i / 4 + 1 : '·'}
+              {i % 4 === 0 ? i / 4 + 1 : ''}
             </span>
           ))}
         </div>
       </div>
-      {tracks.map((t, i) => (
-        <TrackRow key={t.id} track={t} index={i} armed={armed} onArmedUse={clearArmed} />
+      {tracks.map((t) => (
+        <TrackRow key={t.id} track={t} armed={armed} onArmedUse={clearArmed} />
       ))}
       {tracks.length < MAX_TRACKS && (
         <button
@@ -173,7 +172,7 @@ export default function ChannelRack({ armed, clearArmed }: { armed: string | nul
             clearArmed()
           }}
         >
-          + drop a sound (or a .wav from your desktop) here for a new track
+          + Add a track
         </button>
       )}
     </div>

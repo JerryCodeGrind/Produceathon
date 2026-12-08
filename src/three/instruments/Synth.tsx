@@ -3,11 +3,11 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import { usePulse } from '../usePulse'
-import { glow, matte, toy } from '../materials'
+import { glow, matte, satin } from '../materials'
 import { audio } from '../../audio'
 import { C } from './palette'
 
-const KNOBS = [C.tomato, C.sky, C.butter, C.mint]
+const KNOBS = [C.accent, C.graphite, C.slate, C.graphite]
 const BARS = 9
 
 /** A little desktop synth: live spectrum on the screen, knobs that twist. */
@@ -15,7 +15,7 @@ export default function Synth() {
   const pulse = usePulse(['lead', 'zap', 'vox'], 3)
   const knobs = useRef<(THREE.Group | null)[]>([])
   const bars = useRef<(THREE.Mesh | null)[]>([])
-  const barMat = useMemo(() => glow(C.lime, 1.2), [])
+  const barMat = useMemo(() => glow(C.accent, 1.2), [])
   const knobTargets = useRef(KNOBS.map(() => 0))
   const lastHits = useRef(0)
 
@@ -67,9 +67,9 @@ export default function Synth() {
 
   return (
     <group>
-      <RoundedBox args={[2.8, 0.34, 1.7]} radius={0.12} smoothness={4} material={toy('#F4EEE2')} />
+      <RoundedBox args={[2.8, 0.34, 1.7]} radius={0.12} smoothness={4} material={satin(C.shell)} />
       {/* screen */}
-      <RoundedBox args={[1.2, 0.06, 0.62]} radius={0.03} position={[-0.65, 0.18, -0.36]} material={matte(C.inkDeep, 0.3)} />
+      <RoundedBox args={[1.2, 0.06, 0.62]} radius={0.03} position={[-0.65, 0.18, -0.36]} material={matte(C.ink, 0.3)} />
       {Array.from({ length: BARS }, (_, i) => (
         <mesh
           key={i}
@@ -85,28 +85,28 @@ export default function Synth() {
       {/* knobs */}
       {KNOBS.map((c, i) => (
         <group
-          key={c}
+          key={i}
           position={[0.35 + (i % 2) * 0.45, 0.24, -0.6 + Math.floor(i / 2) * 0.42]}
           ref={(g) => {
             knobs.current[i] = g
           }}
         >
-          <mesh material={toy(c)}>
+          <mesh material={satin(c)}>
             <cylinderGeometry args={[0.16, 0.18, 0.16, 24]} />
           </mesh>
-          <mesh position={[0, 0.09, 0.09]} material={matte(C.ink)}>
+          <mesh position={[0, 0.09, 0.09]} material={matte(C.graphite)}>
             <boxGeometry args={[0.035, 0.025, 0.12]} />
           </mesh>
         </group>
       ))}
       {/* jacks */}
       {[0.7, 0.95, 1.2].map((x) => (
-        <mesh key={x} position={[x, 0.2, -0.55 + (x === 1.2 ? 0.25 : 0)]} material={matte(C.ink)}>
+        <mesh key={x} position={[x, 0.2, -0.55 + (x === 1.2 ? 0.25 : 0)]} material={matte(C.graphite)}>
           <cylinderGeometry args={[0.05, 0.05, 0.08, 12]} />
         </mesh>
       ))}
-      <mesh geometry={cables[0]} material={toy(C.tomato)} />
-      <mesh geometry={cables[1]} material={toy(C.grape)} />
+      <mesh geometry={cables[0]} material={satin(C.graphite)} />
+      <mesh geometry={cables[1]} material={satin(C.accent)} />
       {/* mini keys */}
       {Array.from({ length: 12 }, (_, i) => (
         <RoundedBox
@@ -115,7 +115,7 @@ export default function Synth() {
           radius={0.03}
           smoothness={2}
           position={[-1.12 + i * 0.205, 0.19, 0.48]}
-          material={toy(i % 3 === 1 ? C.ink : C.white, { roughness: 0.3 })}
+          material={satin(i % 3 === 1 ? C.graphite : C.white, { roughness: 0.3 })}
         />
       ))}
     </group>

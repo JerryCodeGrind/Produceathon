@@ -45,7 +45,7 @@ export function NowPlaying() {
         <span className="nowplaying__text mono">
           <span className="nowplaying__label">{playing ? 'Now playing' : 'Press play'}</span>
           <span className="nowplaying__title">
-            {preset} · {bpm}
+            {preset} · {bpm} bpm
           </span>
         </span>
       </Link>

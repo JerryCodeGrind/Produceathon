@@ -3,14 +3,13 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import { usePulse } from '../usePulse'
-import { glow, matte, toy } from '../materials'
+import { matte, satin } from '../materials'
 import { C } from './palette'
 
 const WHITE = 13
 const KEY_W = 0.2
 const GAP = 0.022
 const BLACK_AFTER = [0, 1, 3, 4, 5, 7, 8, 10, 11]
-const PAD_COLORS = [C.tomato, C.mint, C.sky, C.bubble, C.butter, C.grape]
 
 /** A chunky 2-octave MIDI controller. Keys press down when chords play. */
 export default function Keyboard() {
@@ -19,7 +18,15 @@ export default function Keyboard() {
   const blackKeys = useRef<(THREE.Mesh | null)[]>([])
   const pressed = useRef<number[]>([])
   const lastHits = useRef(0)
-  const padMats = useMemo(() => PAD_COLORS.map((c) => glow(c, 0)), [])
+  // pads are quiet grey until a chord lights them orange
+  const padMats = useMemo(
+    () =>
+      Array.from(
+        { length: 6 },
+        () => new THREE.MeshStandardMaterial({ color: C.stone, emissive: C.accent, emissiveIntensity: 0, roughness: 0.55 }),
+      ),
+    [],
+  )
   const knobs = useRef<(THREE.Mesh | null)[]>([])
 
   const x0 = -((WHITE - 1) * (KEY_W + GAP)) / 2
@@ -49,9 +56,9 @@ export default function Keyboard() {
 
   return (
     <group>
-      <RoundedBox args={[3.4, 0.36, 1.55]} radius={0.14} smoothness={4} material={toy(C.butter)} />
+      <RoundedBox args={[3.4, 0.36, 1.55]} radius={0.14} smoothness={4} material={satin(C.shell)} />
       {/* key bed */}
-      <RoundedBox args={[3.05, 0.1, 0.72]} radius={0.04} position={[0, 0.15, 0.36]} material={matte(C.ink)} />
+      <RoundedBox args={[3.05, 0.1, 0.72]} radius={0.04} position={[0, 0.15, 0.36]} material={matte(C.graphite)} />
       {Array.from({ length: WHITE }, (_, i) => (
         <RoundedBox
           key={`w${i}`}
@@ -62,7 +69,7 @@ export default function Keyboard() {
           radius={0.03}
           smoothness={2}
           position={[x0 + i * (KEY_W + GAP), 0.2, 0.38]}
-          material={toy(C.white, { roughness: 0.25 })}
+          material={satin(C.white, { roughness: 0.25 })}
         />
       ))}
       {BLACK_AFTER.map((i, j) => (
@@ -75,7 +82,7 @@ export default function Keyboard() {
           radius={0.03}
           smoothness={2}
           position={[x0 + i * (KEY_W + GAP) + (KEY_W + GAP) / 2, 0.29, 0.25]}
-          material={toy(C.inkDeep, { roughness: 0.3 })}
+          material={satin(C.ink, { roughness: 0.3 })}
         />
       ))}
       {/* pads */}
@@ -96,17 +103,17 @@ export default function Keyboard() {
             ref={(m) => {
               knobs.current[i] = m
             }}
-            material={toy(C.ink)}
+            material={satin(C.graphite)}
           >
             <cylinderGeometry args={[0.12, 0.13, 0.14, 20]} />
-            <mesh position={[0, 0.075, 0.07]} material={matte(C.cream)}>
+            <mesh position={[0, 0.075, 0.07]} material={matte(C.paper)}>
               <boxGeometry args={[0.03, 0.02, 0.1]} />
             </mesh>
           </mesh>
         </group>
       ))}
       {/* pitch wheel */}
-      <mesh position={[1.5, 0.24, -0.36]} rotation={[0, 0, Math.PI / 2]} material={toy(C.tomato)}>
+      <mesh position={[1.5, 0.24, -0.36]} rotation={[0, 0, Math.PI / 2]} material={satin(C.accent)}>
         <cylinderGeometry args={[0.13, 0.13, 0.08, 20]} />
       </mesh>
     </group>

@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import { usePulse } from '../usePulse'
-import { chrome, matte, toy } from '../materials'
+import { chrome, matte, satin } from '../materials'
 import { C } from './palette'
 
 /** Retro handheld mic. Sound rings ripple out of the grille on vox chops. */
@@ -13,7 +13,7 @@ export default function Mic() {
   const ringMats = useMemo(
     () =>
       [0, 1, 2].map(
-        () => new THREE.MeshBasicMaterial({ color: C.bubble, transparent: true, opacity: 0, depthWrite: false }),
+        () => new THREE.MeshBasicMaterial({ color: C.sand, transparent: true, opacity: 0, depthWrite: false }),
       ),
     [],
   )
@@ -55,23 +55,23 @@ export default function Mic() {
       </mesh>
       <mesh position={[0, 0.55, 0]}>
         <sphereGeometry args={[0.565, 18, 12]} />
-        <meshBasicMaterial color={C.inkDeep} wireframe transparent opacity={0.35} />
+        <meshBasicMaterial color={C.ink} wireframe transparent opacity={0.35} />
       </mesh>
-      <mesh position={[0, 0.45, 0]} rotation={[Math.PI / 2, 0, 0]} material={toy(C.tomato)}>
+      <mesh position={[0, 0.45, 0]} rotation={[Math.PI / 2, 0, 0]} material={satin(C.accent)}>
         <torusGeometry args={[0.52, 0.07, 14, 40]} />
       </mesh>
       {/* handle */}
-      <mesh position={[0, -0.55, 0]} material={toy(C.ink)}>
+      <mesh position={[0, -0.55, 0]} material={satin(C.graphite)}>
         <cylinderGeometry args={[0.25, 0.16, 1.7, 28]} />
       </mesh>
       <mesh position={[0, 0.08, 0]} material={chrome()}>
         <cylinderGeometry args={[0.3, 0.26, 0.18, 28]} />
       </mesh>
-      <RoundedBox args={[0.1, 0.24, 0.06]} radius={0.03} position={[0, -0.3, 0.22]} material={toy(C.butter)} />
+      <RoundedBox args={[0.1, 0.24, 0.06]} radius={0.03} position={[0, -0.3, 0.22]} material={satin(C.shell)} />
       <mesh position={[0, -1.45, 0]} material={chrome()}>
         <cylinderGeometry args={[0.16, 0.12, 0.18, 20]} />
       </mesh>
-      <mesh geometry={cable} material={matte(C.inkDeep, 0.5)} />
+      <mesh geometry={cable} material={matte(C.ink, 0.5)} />
       {/* sound rings */}
       {ringMats.map((m, i) => (
         <mesh

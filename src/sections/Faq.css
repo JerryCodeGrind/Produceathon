@@ -1,159 +1,91 @@
 .faq {
-  background: var(--cream);
+  border-top: 1px solid var(--line);
 }
 .faq__grid {
   display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  gap: 56px;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(40px, 8vw, 120px);
   align-items: start;
 }
 .faq__side {
   position: sticky;
-  top: 110px;
+  top: 120px;
 }
 .faq__side a {
-  color: var(--tomato);
-  font-weight: 700;
-}
-.faq__cassette {
-  margin-top: 40px;
-  width: 260px;
-  aspect-ratio: 1.6;
-  border: var(--border);
-  border-radius: 16px;
-  background: var(--bubble);
-  box-shadow: var(--shadow);
-  padding: 14px;
-  position: relative;
-  transform: rotate(-5deg);
-}
-.faq__cassette-label {
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  padding: 6px 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-.faq__cassette-label strong {
-  font-family: var(--font-display);
-  font-size: 22px;
-}
-.faq__cassette-label span {
-  font-size: 11px;
-}
-.faq__reels {
-  margin: 14px auto 0;
-  width: 70%;
-  height: 46px;
-  border-radius: 999px;
-  background: var(--ink);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 10px;
-}
-.faq__reels i {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(var(--paper) 0 30deg, #ddd 30deg 60deg);
-  border: 3px solid var(--paper);
-  animation: spin 4s linear infinite;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
 
 .faq__list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  border-top: 1px solid var(--line);
 }
 .faq__item {
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--paper);
-  box-shadow: var(--shadow-sm);
-  transition:
-    box-shadow 0.2s,
-    transform 0.2s var(--ease-spring);
-}
-.faq__item[open] {
-  box-shadow: var(--shadow);
-  background: #fffaf0;
+  border-bottom: 1px solid var(--line);
 }
 .faq__item summary {
-  list-style: none;
-  display: grid;
-  grid-template-columns: 34px 1fr 28px;
+  display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 18px 20px;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px 0;
   cursor: pointer;
+  list-style: none;
 }
 .faq__item summary::-webkit-details-marker {
   display: none;
 }
-.faq__item summary:hover .faq__icon {
-  background: var(--butter);
-}
-.faq__num {
-  font-size: 13px;
-  color: var(--ink-3);
-}
 .faq__q {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 20px;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
+  font-size: clamp(18px, 1.6vw, 21px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  transition: color 0.2s;
 }
+.faq__item summary:hover .faq__q {
+  color: var(--accent);
+}
+
+/* a plus that turns into a minus */
 .faq__icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2px solid var(--ink);
   position: relative;
-  transition:
-    transform 0.3s var(--ease-spring),
-    background 0.2s;
+  flex: none;
+  width: 14px;
+  height: 14px;
 }
 .faq__icon::before,
 .faq__icon::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: 0;
   top: 50%;
-  width: 12px;
-  height: 2.5px;
-  margin: -1.25px 0 0 -6px;
+  width: 100%;
+  height: 1.5px;
+  margin-top: -0.75px;
   background: var(--ink);
-  border-radius: 2px;
+  transition: transform 0.3s var(--ease-out);
 }
 .faq__icon::after {
   transform: rotate(90deg);
 }
-.faq__item[open] .faq__icon {
-  transform: rotate(135deg);
-  background: var(--tomato);
+.faq__item[open] .faq__icon::after {
+  transform: rotate(0deg);
 }
+
 .faq__a {
-  padding: 0 20px 20px 66px;
+  max-width: 60ch;
+  padding: 0 40px 28px 0;
   color: var(--ink-2);
+  font-size: 16.5px;
   animation: notesIn 0.35s var(--ease-out);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 860px) {
   .faq__grid {
     grid-template-columns: 1fr;
-    gap: 32px;
   }
   .faq__side {
     position: static;
-  }
-  .faq__cassette {
-    display: none;
-  }
-  .faq__a {
-    padding-left: 20px;
   }
 }

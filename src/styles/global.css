@@ -1,43 +1,43 @@
 /* ─────────────────────────────────────────────────────────────
    PRODUCEATHON: design tokens + base
-   Sticker-sheet UI (ink outlines, hard shadows) over soft 3D.
+   One theme: a warm, quiet studio. Off-white paper, near-black ink,
+   one orange signal colour, hairlines instead of outlines, and a
+   serif italic for the playful moments.
    ───────────────────────────────────────────────────────────── */
 :root {
-  --cream: #fff4e6;
-  --paper: #fffcf6;
-  --ink: #17122b;
-  --ink-2: #4a4363;
-  --ink-3: #8a83a3;
-  --line: rgba(23, 18, 43, 0.12);
+  --bg: #f3f1ec;
+  --bg-2: #ebe8e1;
+  --surface: #fbfaf7;
+  --ink: #141414;
+  --ink-2: #57534d;
+  --ink-3: #8f8a82;
+  --line: rgba(20, 20, 20, 0.1);
+  --line-2: rgba(20, 20, 20, 0.2);
 
-  --tomato: #ff5b3a;
-  --bubble: #ff8ad8;
-  --butter: #ffd23f;
-  --lime: #b8f23a;
-  --sky: #6cc6ff;
-  --grape: #7b5cff;
-  --mint: #3ee0b5;
+  --accent: #ff5a1f;
+  --accent-2: #e94a12;
+  --accent-soft: rgba(255, 90, 31, 0.1);
 
-  --studio: #14111d;
-  --studio-2: #1c1828;
-  --studio-3: #262138;
-  --studio-line: #332c4a;
-  --studio-text: #e9e4ff;
+  /* the "device" surfaces (jam room) */
+  --dark: #151515;
+  --dark-2: #1c1c1d;
+  --dark-3: #262627;
+  --dark-line: rgba(255, 255, 255, 0.08);
+  --dark-text: #ecebe6;
+  --dark-text-2: #8f8b84;
 
-  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
-  --font-body: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace;
 
-  --radius: 18px;
-  --radius-lg: 28px;
-  --border: 2.5px solid var(--ink);
-  --shadow: 5px 5px 0 var(--ink);
-  --shadow-sm: 3px 3px 0 var(--ink);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 24px;
+  --shadow-soft: 0 1px 2px rgba(20, 20, 20, 0.04), 0 18px 50px -20px rgba(20, 20, 20, 0.18);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --page-pad: clamp(18px, 4vw, 56px);
-  --max: 1280px;
+  --page-pad: clamp(20px, 5vw, 64px);
+  --max: 1240px;
 }
 
 *,
@@ -53,18 +53,19 @@ html {
 
 body {
   margin: 0;
-  background: var(--cream);
+  background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 17px;
-  line-height: 1.55;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
 ::selection {
-  background: var(--butter);
-  color: var(--ink);
+  background: var(--accent);
+  color: #fff;
 }
 
 img,
@@ -80,11 +81,14 @@ a {
 button {
   font: inherit;
   color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
   cursor: pointer;
 }
 
 :focus-visible {
-  outline: 3px solid var(--grape);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -92,11 +96,22 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-display);
-  line-height: 0.95;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   margin: 0;
-  letter-spacing: -0.03em;
-  font-weight: 800;
+}
+
+/* the playful accent: an italic serif word inside a headline */
+h1 em,
+h2 em,
+h3 em,
+.serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 p {
@@ -116,135 +131,128 @@ p {
 }
 
 .section {
-  padding: clamp(80px, 12vw, 160px) 0;
   position: relative;
+  padding: clamp(110px, 14vw, 190px) 0;
 }
 
-/* ── eyebrow / section heads ────────────────────────────────── */
+/* "01 — The idea" style label */
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 12px;
   text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
 }
 .eyebrow::before {
   content: '';
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--tomato);
-  box-shadow: 0 0 0 2px var(--ink);
+  background: var(--accent);
 }
 
 .section-title {
-  font-size: clamp(44px, 7.2vw, 104px);
-  margin: 18px 0 20px;
-  font-variation-settings: 'wdth' 85;
-}
-.section-title em {
-  font-style: normal;
-  color: var(--tomato);
+  font-size: clamp(40px, 6vw, 80px);
+  margin: 22px 0 0;
+  max-width: 14ch;
 }
 .section-lede {
-  max-width: 560px;
-  font-size: clamp(17px, 1.5vw, 20px);
+  margin-top: 22px;
+  max-width: 520px;
+  font-size: clamp(17px, 1.4vw, 19px);
   color: var(--ink-2);
 }
 
-/* ── buttons ────────────────────────────────────────────────── */
+/* ── buttons ─────────────────────────────────────────── */
 .btn {
-  --bg: var(--paper);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding: 14px 22px;
-  border: var(--border);
+  height: 48px;
+  padding: 0 22px;
   border-radius: 999px;
-  background: var(--bg);
+  border: 1px solid var(--line-2);
+  background: transparent;
   color: var(--ink);
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 500;
   text-decoration: none;
-  box-shadow: var(--shadow-sm);
-  transition:
-    transform 0.18s var(--ease-spring),
-    box-shadow 0.18s var(--ease-out),
-    background 0.2s;
   white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
 }
 .btn:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 5px 5px 0 var(--ink);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
 }
-.btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 0 0 0 var(--ink);
+.btn--primary,
+.btn--lime {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
 }
-.btn--primary {
-  --bg: var(--tomato);
-  color: var(--paper);
+.btn--primary:hover,
+.btn--lime:hover {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  color: #fff;
 }
 .btn--ink {
-  --bg: var(--ink);
-  color: var(--cream);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
 }
-.btn--lime {
-  --bg: var(--lime);
+.btn--ink:hover {
+  background: #000;
 }
 .btn--sm {
-  padding: 9px 15px;
+  height: 38px;
+  padding: 0 16px;
   font-size: 14px;
 }
 .btn .arrow {
-  transition: transform 0.2s var(--ease-spring);
+  transition: transform 0.25s var(--ease-out);
 }
 .btn:hover .arrow {
-  transform: translateX(4px);
+  transform: translateX(3px);
 }
 
-/* ── stickers / chips ───────────────────────────────────────── */
+/* small hairline tag */
 .sticker {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 14px;
-  border: 2px solid var(--ink);
+  padding: 6px 12px;
+  border: 1px solid var(--line-2);
   border-radius: 999px;
-  background: var(--paper);
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: 12px;
   text-transform: uppercase;
-  box-shadow: 2px 2px 0 var(--ink);
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
   white-space: nowrap;
-}
-.sticker--tilt-l {
-  transform: rotate(-4deg);
-}
-.sticker--tilt-r {
-  transform: rotate(3deg);
 }
 
 .card {
-  background: var(--paper);
-  border: var(--border);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
 }
 
-/* ── reveal on scroll ───────────────────────────────────────── */
+/* ── scroll reveal ───────────────────────────────────── */
 .reveal {
   opacity: 0;
-  transform: translateY(28px);
+  transform: translateY(18px);
   transition:
-    opacity 0.8s var(--ease-out),
-    transform 0.8s var(--ease-out);
+    opacity 0.9s var(--ease-out),
+    transform 0.9s var(--ease-out);
   transition-delay: var(--delay, 0s);
 }
 .reveal.is-in {
@@ -252,55 +260,18 @@ p {
   transform: none;
 }
 
-/* ── marquee ────────────────────────────────────────────────── */
-.marquee {
-  overflow: hidden;
-  border-block: var(--border);
-  background: var(--ink);
-  color: var(--cream);
-  white-space: nowrap;
-  position: relative;
-}
-.marquee__track {
-  display: inline-flex;
-  gap: 0;
-  animation: marquee var(--speed, 28s) linear infinite;
-  will-change: transform;
-}
-.marquee__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 28px;
-  padding: 16px 14px;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(22px, 3vw, 36px);
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-}
-.marquee__item .star {
-  color: var(--butter);
-  font-size: 0.8em;
-}
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-/* ── canvas loading shimmer ─────────────────────────────────── */
 .canvas-fallback {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
 .visually-hidden {
-  position: absolute !important;
+  position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -308,12 +279,21 @@ p {
   white-space: nowrap;
 }
 
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes notesIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  .marquee__track {
-    animation-duration: 120s;
   }
   .reveal {
     opacity: 1;
@@ -331,50 +311,42 @@ p {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 22px;
+  padding: 140px var(--page-pad) 80px;
   text-align: center;
-  padding: 120px 20px 80px;
-  background: var(--cream);
 }
 .nf__disc {
-  width: 240px;
+  width: 160px;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 3px solid var(--ink);
-  box-shadow: 8px 8px 0 var(--ink);
+  border: 0;
+  padding: 0;
+  margin-bottom: 18px;
   background:
-    radial-gradient(circle, var(--tomato) 0 27%, transparent 27.5%),
-    repeating-radial-gradient(circle, #1b1630 0 2px, #2b2448 2px 4px);
-  display: grid;
-  place-items: center;
+    radial-gradient(circle, var(--accent) 0 17%, transparent 17.5%),
+    repeating-radial-gradient(circle, #1a1a1a 0 2px, #222 2px 4px);
+  box-shadow: var(--shadow-soft);
   animation: skip 1.6s steps(1) infinite;
-  margin-bottom: 20px;
 }
 .nf__disc span {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 30px;
-  color: var(--paper);
-}
-@keyframes skip {
-  0% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(80deg);
-  }
-  50% {
-    transform: rotate(40deg);
-  }
-  75% {
-    transform: rotate(120deg);
-  }
+  display: none;
 }
 .nf h1 {
-  font-size: clamp(48px, 8vw, 110px);
+  font-size: clamp(44px, 8vw, 96px);
 }
 .nf p {
   color: var(--ink-2);
-  font-size: 18px;
-  margin-bottom: 10px;
+  max-width: 420px;
+}
+@keyframes skip {
+  0%,
+  60% {
+    transform: rotate(0deg);
+  }
+  70% {
+    transform: rotate(14deg);
+  }
+  80% {
+    transform: rotate(-6deg);
+  }
 }

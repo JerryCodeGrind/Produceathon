@@ -24,9 +24,9 @@ export default function Team() {
           <span className="team__hole" />
         </div>
         <div className="team__intro">
-          <span className="eyebrow reveal">Meet the team</span>
+          <span className="eyebrow reveal">Team</span>
           <h1 className="team__name reveal">
-            Hey, I'm {ME.name}.
+            Hey, I&apos;m <em>{ME.name}.</em>
           </h1>
           <p className="team__role mono reveal">{ME.role}</p>
           <div className="team__bio reveal">
@@ -45,9 +45,7 @@ export default function Team() {
       </section>
 
       <section className="wrap team__block">
-        <h2 className="team__h reveal">
-          Track record <span className="mono">({HISTORY.length} songs)</span>
-        </h2>
+        <h2 className="team__h reveal">How I got here</h2>
         <ol className="team__history">
           {HISTORY.map((h, i) => (
             <li key={h.title} className="reveal" style={{ ['--delay' as string]: `${i * 0.05}s` }}>
@@ -60,7 +58,7 @@ export default function Team() {
       </section>
 
       <section className="wrap team__block">
-        <h2 className="team__h reveal">Stuff I've put out</h2>
+        <h2 className="team__h reveal">Songs</h2>
         <div className="team__songs">
           {SONGS.map((s, i) =>
             s.embed ? (
@@ -83,7 +81,7 @@ export default function Team() {
               >
                 <span className="team__cover">
                   <span className="team__cover-title">{s.title}</span>
-                  <span className="team__play">▶</span>
+                  <span className="team__play" aria-hidden />
                 </span>
                 <span className="team__song-meta">
                   <strong>{s.title}</strong>
@@ -98,8 +96,8 @@ export default function Team() {
       <section className="wrap team__block team__crew">
         <div className="team__crew-card reveal">
           <div>
-            <h2 className="team__h">Want in on the crew?</h2>
-            <p>{EVENT.name} is a small team right now. If any of these sound like you, say hi.</p>
+            <h2 className="team__h">Join the crew</h2>
+            <p>{EVENT.name} is a small team right now. If one of these sounds like you, say hi.</p>
           </div>
           <ul>
             {OPEN_ROLES.map((r) => (
@@ -110,7 +108,7 @@ export default function Team() {
             ))}
           </ul>
           <div className="team__crew-btns">
-            <a className="btn btn--ink" href={`mailto:${EVENT.contactEmail}?subject=I want to help with ${EVENT.name}`}>
+            <a className="btn btn--primary" href={`mailto:${EVENT.contactEmail}?subject=I want to help with ${EVENT.name}`}>
               Get in touch <span className="arrow">→</span>
             </a>
             <Link href="/apply" className="btn">

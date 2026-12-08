@@ -18,7 +18,7 @@ export default function SoundBrowser({ armed, setArmed }: { armed: string | null
 
   return (
     <aside className="browser">
-      <p className="browser__title mono">Browser</p>
+      <p className="browser__title mono">Sounds</p>
       {GROUPS.map((g) => (
         <div key={g.id} className="browser__group">
           <p className="browser__group-label mono">{g.label}</p>
@@ -54,7 +54,7 @@ export default function SoundBrowser({ armed, setArmed }: { armed: string | null
               <button
                 key={id}
                 className={`chip ${armed === id ? 'is-armed' : ''}`}
-                style={{ ['--c' as string]: '#F4F1EA' }}
+                style={{ ['--c' as string]: '#ECEBE6' }}
                 draggable
                 onDragStart={(e) => e.dataTransfer.setData(DND_TYPE, id)}
                 onClick={() => {
@@ -96,14 +96,12 @@ export default function SoundBrowser({ armed, setArmed }: { armed: string | null
             e.target.value = ''
           }}
         />
-        <span className="browser__drop-icon">⤓</span>
-        <span>
-          <strong>Drop your own sample</strong>
-          <br />
-          .wav / .mp3, or click to pick
+        <span className="browser__drop-icon" aria-hidden>
+          +
         </span>
+        <span>Your own sample</span>
       </label>
-      {armed && <p className="browser__armed mono">Tap a track name to place it ↗</p>}
+      {armed && <p className="browser__armed mono">Now tap a track name</p>}
     </aside>
   )
 }

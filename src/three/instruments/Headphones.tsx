@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { usePulse } from '../usePulse'
-import { matte, toy } from '../materials'
+import { matte, satin } from '../materials'
 import { C } from './palette'
 
 /** Studio headphones; the cups thump along with the hats. */
@@ -22,10 +22,10 @@ export default function Headphones() {
   return (
     <group>
       {/* band */}
-      <mesh position={[0, 0.1, 0]} material={toy(C.lime)}>
+      <mesh position={[0, 0.1, 0]} material={satin(C.shell)}>
         <torusGeometry args={[1.02, 0.09, 16, 48, Math.PI]} />
       </mesh>
-      <mesh position={[0, 0.1, 0]} rotation={[0, 0, Math.PI * 0.3]} material={matte(C.cream, 0.85)}>
+      <mesh position={[0, 0.1, 0]} rotation={[0, 0, Math.PI * 0.3]} material={matte(C.paper, 0.85)}>
         <torusGeometry args={[1.0, 0.14, 16, 32, Math.PI * 0.4]} />
       </mesh>
       {[-1, 1].map((side, i) => (
@@ -37,17 +37,17 @@ export default function Headphones() {
           position={[side * 1.02, -0.15, 0]}
         >
           {/* yoke */}
-          <mesh position={[0, 0.3, 0]} material={toy(C.lime)}>
+          <mesh position={[0, 0.3, 0]} material={satin(C.shell)}>
             <cylinderGeometry args={[0.07, 0.07, 0.35, 10]} />
           </mesh>
           <group rotation={[0, 0, Math.PI / 2]}>
-            <mesh material={toy(C.ink)}>
+            <mesh material={satin(C.graphite)}>
               <cylinderGeometry args={[0.44, 0.44, 0.3, 32]} />
             </mesh>
-            <mesh position={[0, side * 0.16, 0]} material={toy(C.lime)}>
+            <mesh position={[0, side * 0.16, 0]} material={satin(C.shell)}>
               <cylinderGeometry args={[0.3, 0.3, 0.04, 32]} />
             </mesh>
-            <mesh position={[0, -side * 0.18, 0]} rotation={[Math.PI / 2, 0, 0]} material={matte(C.cream, 0.9)}>
+            <mesh position={[0, -side * 0.18, 0]} rotation={[Math.PI / 2, 0, 0]} material={matte(C.paper, 0.9)}>
               <torusGeometry args={[0.32, 0.12, 14, 32]} />
             </mesh>
           </group>

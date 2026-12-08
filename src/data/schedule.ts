@@ -12,7 +12,7 @@ export const LANES: Lane[] = [
   {
     id: 'main',
     name: 'Main stage',
-    color: '#FF5B3A',
+    color: '#FF5A1F',
     clips: [
       { name: 'Doors + check-in', start: 9.5, end: 10.5, desc: 'Grab your pass, a lanyard and a seat near an outlet.' },
       { name: 'Kickoff', start: 10.5, end: 11.5, desc: 'Welcome, rules (there are like four), and the theme reveal.' },
@@ -25,7 +25,7 @@ export const LANES: Lane[] = [
   {
     id: 'workshops',
     name: 'Workshops',
-    color: '#6CC6FF',
+    color: '#8C8F95',
     clips: [
       { name: 'Beatmaking 101', start: 12.5, end: 13.5, desc: 'Drums, bass, chords: build a loop from scratch in any DAW.' },
       { name: 'Write a topline', start: 14, end: 15, desc: 'Melody + lyrics over a beat, even if you "can\'t sing".' },
@@ -38,7 +38,7 @@ export const LANES: Lane[] = [
   {
     id: 'studio',
     name: 'The session',
-    color: '#3EE0B5',
+    color: '#2B2B2E',
     clips: [
       { name: 'Team mixer', start: 11.5, end: 12.25, desc: 'Find collaborators by role: beats, vocals, keys, lyrics.' },
       { name: 'Making music', start: 12.25, end: 34, desc: '22 uninterrupted hours to make the thing. Vocal booths and loaner gear open all night.' },
@@ -47,7 +47,7 @@ export const LANES: Lane[] = [
   {
     id: 'fuel',
     name: 'Fuel',
-    color: '#FFD23F',
+    color: '#C9A47E',
     clips: [
       { name: 'Breakfast', start: 9.5, end: 10.5, desc: 'Coffee first. Then music.' },
       { name: 'Lunch', start: 12.5, end: 13.5, desc: 'Fuel for the first big session.' },
@@ -60,7 +60,7 @@ export const LANES: Lane[] = [
   {
     id: 'after',
     name: 'After hours',
-    color: '#C77DFF',
+    color: '#B5B0A7',
     clips: [
       { name: 'Sample hunt', start: 15, end: 16, desc: 'Scavenger hunt: record the weirdest sound on the floor. Best one wins a prize.' },
       { name: 'Cypher', start: 23, end: 24, desc: 'Open-mic freestyle circle. Beats provided.' },

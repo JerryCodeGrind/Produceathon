@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import { usePulse } from '../usePulse'
-import { chrome, matte, toy } from '../materials'
+import { chrome, matte, satin } from '../materials'
 import { C } from './palette'
 
 function bodyShape() {
@@ -69,10 +69,10 @@ export default function Guitar() {
 
   return (
     <group>
-      <mesh geometry={bodyGeo} material={toy(C.bubble)} />
-      <mesh geometry={guardGeo} position={[0.05, -0.05, 0.25]} material={toy(C.cream, { roughness: 0.3 })} />
+      <mesh geometry={bodyGeo} material={satin(C.accent, { roughness: 0.42 })} />
+      <mesh geometry={guardGeo} position={[0.05, -0.05, 0.25]} material={satin(C.paper, { roughness: 0.3 })} />
       {/* neck + fretboard + frets */}
-      <RoundedBox args={[0.3, 2.3, 0.14]} radius={0.05} position={[0, 1.85, 0.11]} material={toy(C.wood)} />
+      <RoundedBox args={[0.3, 2.3, 0.14]} radius={0.05} position={[0, 1.85, 0.11]} material={satin(C.wood)} />
       <RoundedBox args={[0.27, 2.1, 0.03]} radius={0.01} position={[0, 1.95, 0.195]} material={matte(C.woodDark)} />
       {[1.1, 1.35, 1.6, 1.85, 2.1, 2.35, 2.6].map((y) => (
         <mesh key={y} position={[0, y, 0.215]} material={chrome()}>
@@ -80,12 +80,12 @@ export default function Guitar() {
         </mesh>
       ))}
       {[1.48, 1.98, 2.48].map((y) => (
-        <mesh key={`dot${y}`} position={[0, y, 0.213]} rotation={[Math.PI / 2, 0, 0]} material={matte(C.cream)}>
+        <mesh key={`dot${y}`} position={[0, y, 0.213]} rotation={[Math.PI / 2, 0, 0]} material={matte(C.paper)}>
           <cylinderGeometry args={[0.03, 0.03, 0.01, 12]} />
         </mesh>
       ))}
       {/* headstock + pegs */}
-      <RoundedBox args={[0.5, 0.62, 0.12]} radius={0.06} position={[0, 3.25, 0.1]} material={toy(C.bubble)} />
+      <RoundedBox args={[0.5, 0.62, 0.12]} radius={0.06} position={[0, 3.25, 0.1]} material={satin(C.shell)} />
       {[-1, 1].flatMap((side) =>
         [3.1, 3.35].map((y) => (
           <mesh
@@ -100,14 +100,14 @@ export default function Guitar() {
       )}
       {/* pickups, bridge, knobs */}
       {[0.3, -0.15].map((y) => (
-        <RoundedBox key={y} args={[0.46, 0.13, 0.06]} radius={0.025} position={[0, y, 0.29]} material={toy(C.ink)} />
+        <RoundedBox key={y} args={[0.46, 0.13, 0.06]} radius={0.025} position={[0, y, 0.29]} material={satin(C.graphite)} />
       ))}
       <RoundedBox args={[0.42, 0.11, 0.07]} radius={0.025} position={[0, -0.62, 0.29]} material={chrome()} />
       {[
         [0.55, -0.55],
         [0.72, -0.25],
       ].map(([x, y]) => (
-        <mesh key={x} position={[x, y, 0.3]} rotation={[Math.PI / 2, 0, 0]} material={toy(C.butter)}>
+        <mesh key={x} position={[x, y, 0.3]} rotation={[Math.PI / 2, 0, 0]} material={satin(C.shell)}>
           <cylinderGeometry args={[0.08, 0.09, 0.08, 18]} />
         </mesh>
       ))}

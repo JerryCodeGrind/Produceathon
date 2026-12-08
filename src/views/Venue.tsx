@@ -16,20 +16,18 @@ export default function Venue() {
   return (
     <div className="venue">
       <header className="venue__head wrap">
-        <span className="eyebrow reveal">The venue</span>
+        <span className="eyebrow reveal">Venue</span>
         <h1 className="venue__title reveal">
-          A floor full of
-          <br />
-          <em>music makers.</em>
+          A floor full of <em>music makers.</em>
         </h1>
-        <div className="venue__meta reveal">
-          <span className="sticker sticker--tilt-l">📍 {EVENT.venue.name}</span>
-          <span className="sticker">{EVENT.venue.address}</span>
-          {!EVENT.venue.confirmed && <span className="sticker sticker--tilt-r venue__tbc">Venue TBC</span>}
-        </div>
+        <p className="venue__meta mono reveal">
+          <span>{EVENT.venue.name}</span>
+          <span>{EVENT.venue.address}</span>
+          {!EVENT.venue.confirmed && <span className="venue__tbc">Venue TBC</span>}
+        </p>
         <p className="section-lede reveal">
-          The plan: take over an open floor at Shopify's Toronto office, with big windows, a skyline view, and room for
-          a hundred people to make noise at once. Spin the model, then tap a pin to walk the floor.
+          An open floor at Shopify&apos;s Toronto office, with big windows and room for a hundred people to make noise
+          at once. Tap a zone to walk the floor.
         </p>
       </header>
 
@@ -88,7 +86,7 @@ export default function Venue() {
               </ul>
             </div>
           ) : (
-            <p className="venue__hint mono">drag to orbit · scroll to zoom · tap a pin</p>
+            <p className="venue__hint mono">Drag to orbit · tap a pin</p>
           )}
           <p className="venue__disclaimer mono">Stylized mock-up, not to scale</p>
         </div>
@@ -96,8 +94,7 @@ export default function Venue() {
 
       <section className="wrap venue__info">
         {VENUE_INFO.map((info, i) => (
-          <div key={info.title} className="venue__info-card card reveal" style={{ ['--delay' as string]: `${i * 0.06}s` }}>
-            <span className="mono venue__info-num">0{i + 1}</span>
+          <div key={info.title} className="venue__info-item reveal" style={{ ['--delay' as string]: `${i * 0.06}s` }}>
             <h3>{info.title}</h3>
             <p>{info.body}</p>
           </div>
@@ -105,19 +102,17 @@ export default function Venue() {
       </section>
 
       <section className="wrap venue__map reveal">
-        <div className="venue__map-card">
-          <div>
-            <p className="mono venue__map-kicker">// directions</p>
-            <h2>{EVENT.venue.address}</h2>
-          </div>
-          <div className="venue__map-btns">
-            <a className="btn btn--ink" href={EVENT.venue.mapsUrl} target="_blank" rel="noreferrer">
-              Open in Maps <span className="arrow">↗</span>
-            </a>
-            <Link href="/apply" className="btn btn--primary">
-              Save me a seat <span className="arrow">→</span>
-            </Link>
-          </div>
+        <div>
+          <span className="eyebrow">Directions</span>
+          <h2 className="venue__address">{EVENT.venue.address}</h2>
+        </div>
+        <div className="venue__map-btns">
+          <a className="btn" href={EVENT.venue.mapsUrl} target="_blank" rel="noreferrer">
+            Open in Maps <span className="arrow">↗</span>
+          </a>
+          <Link href="/apply" className="btn btn--primary">
+            Apply <span className="arrow">→</span>
+          </Link>
         </div>
       </section>
     </div>

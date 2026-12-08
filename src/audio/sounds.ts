@@ -30,20 +30,20 @@ export type SoundDef = {
 }
 
 export const SOUNDS: SoundDef[] = [
-  { id: 'kick', label: 'Kick', short: 'KCK', group: 'drums', color: '#FF5B3A' },
-  { id: 'snare', label: 'Snare', short: 'SNR', group: 'drums', color: '#FFD23F' },
-  { id: 'clap', label: 'Clap', short: 'CLP', group: 'drums', color: '#FF8AD8' },
-  { id: 'hat', label: 'Hi-hat', short: 'HAT', group: 'drums', color: '#6CC6FF' },
-  { id: 'openhat', label: 'Open hat', short: 'OHT', group: 'drums', color: '#9AD8FF' },
-  { id: 'shaker', label: 'Shaker', short: 'SHK', group: 'drums', color: '#B8F23A' },
-  { id: 'cowbell', label: 'Cowbell', short: 'COW', group: 'drums', color: '#FFB443' },
-  { id: 'rim', label: 'Rimshot', short: 'RIM', group: 'drums', color: '#F2E6D0' },
-  { id: 'bass', label: '808', short: '808', group: 'melodic', color: '#7B5CFF' },
-  { id: 'chord', label: 'Chords', short: 'CHD', group: 'melodic', color: '#3EE0B5' },
-  { id: 'pluck', label: 'Pluck', short: 'PLK', group: 'melodic', color: '#FF7A59' },
-  { id: 'lead', label: 'Lead', short: 'LED', group: 'melodic', color: '#C77DFF' },
-  { id: 'vox', label: 'Vox chop', short: 'VOX', group: 'melodic', color: '#FF4FA3' },
-  { id: 'zap', label: 'Zap', short: 'ZAP', group: 'fx', color: '#4DF0FF' },
+  { id: 'kick', label: 'Kick', short: 'KCK', group: 'drums', color: '#FF5A1F' },
+  { id: 'snare', label: 'Snare', short: 'SNR', group: 'drums', color: '#EDEAE4' },
+  { id: 'clap', label: 'Clap', short: 'CLP', group: 'drums', color: '#D8D3CA' },
+  { id: 'hat', label: 'Hi-hat', short: 'HAT', group: 'drums', color: '#BEB9B0' },
+  { id: 'openhat', label: 'Open hat', short: 'OHT', group: 'drums', color: '#A6A199' },
+  { id: 'shaker', label: 'Shaker', short: 'SHK', group: 'drums', color: '#8F8B84' },
+  { id: 'cowbell', label: 'Cowbell', short: 'COW', group: 'drums', color: '#FFB08A' },
+  { id: 'rim', label: 'Rimshot', short: 'RIM', group: 'drums', color: '#CBC5BB' },
+  { id: 'bass', label: '808', short: '808', group: 'melodic', color: '#FF7A45' },
+  { id: 'chord', label: 'Chords', short: 'CHD', group: 'melodic', color: '#FF9A66' },
+  { id: 'pluck', label: 'Pluck', short: 'PLK', group: 'melodic', color: '#FFBE96' },
+  { id: 'lead', label: 'Lead', short: 'LED', group: 'melodic', color: '#FF8752' },
+  { id: 'vox', label: 'Vox chop', short: 'VOX', group: 'melodic', color: '#FFD6BE' },
+  { id: 'zap', label: 'Zap', short: 'ZAP', group: 'fx', color: '#F5F2EC' },
 ]
 
 export const SOUND_MAP = Object.fromEntries(SOUNDS.map((s) => [s.id, s])) as Record<SoundId, SoundDef>

@@ -94,40 +94,24 @@ export default function Schedule() {
   return (
     <section id="schedule" className="schedule section">
       <div className="wrap">
-        <span className="eyebrow reveal">Track 02 · the schedule</span>
+        <span className="eyebrow reveal">02 · Schedule</span>
         <h2 className="section-title reveal">
           The <em>arrangement.</em>
         </h2>
         <p className="section-lede reveal">
-          Our 24-hour run sheet, laid out the only way we know how. Drag the playhead, click a clip, or press play up
-          top and watch the weekend roll by.
+          The weekend, laid out like a session. Drag the playhead or click a clip. Press play and it rolls on its own.
         </p>
       </div>
 
       <div className="wrap">
         <div className="arr reveal">
-          <div className="arr__titlebar mono">
-            <span className="arr__lights">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>produceathon_weekend.arrangement</span>
-            <span className="arr__time">{formatTime(t)}</span>
-          </div>
-
           <div className="arr__body">
             <div className="arr__heads">
-              <div className="arr__corner mono">{HOURS}h · 5 tracks</div>
-              {LANES.map((lane, i) => (
+              <div className="arr__corner mono">{formatTime(t)}</div>
+              {LANES.map((lane) => (
                 <div key={lane.id} className="arr__head" style={{ ['--c' as string]: lane.color }}>
                   <span className="arr__chip" />
                   <span className="arr__lane-name">{lane.name}</span>
-                  <span className="arr__ms mono">
-                    <b>M</b>
-                    <b>S</b>
-                  </span>
-                  <span className="arr__lane-num mono">{i + 1}</span>
                 </div>
               ))}
             </div>
@@ -173,7 +157,7 @@ export default function Schedule() {
 
           <div className="arr__inspector">
             <div className="arr__inspector-time">
-              <span className="mono">{selected ? 'Clip' : 'At'}</span>
+              <span className="mono">{selected ? 'Selected' : 'Playhead'}</span>
               <strong className="mono">{formatTime(focus[0]?.clip.start ?? t)}</strong>
             </div>
             <div className="arr__inspector-list">

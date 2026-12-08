@@ -9,6 +9,14 @@ import './Apply.css'
 
 const Lanyard = lazy(() => import('../apply/Lanyard'))
 
+const SWATCH_NAMES: Record<string, string> = {
+  '#FF5A1F': 'Orange',
+  '#141414': 'Black',
+  '#F3F1EC': 'Bone',
+  '#8C8F95': 'Steel',
+  '#C9A47E': 'Oak',
+}
+
 const GENRES = ['Lo-fi', 'House', 'Trap', 'R&B', 'Pop', 'Hyperpop', 'Drill', 'Afrobeats', 'Jazz', 'Indie', 'Drum & bass', 'Ambient']
 
 export default function Apply() {
@@ -47,19 +55,16 @@ export default function Apply() {
               <Lanyard pass={pass} />
             </Suspense>
           </Canvas>
-          <p className="apply__drag mono">↖ grab the pass and fling it</p>
+          <p className="apply__drag mono">Grab the pass and fling it</p>
         </div>
 
         <div className="apply__panel">
           <span className="eyebrow">Apply · step 1 of 2</span>
           <h1 className="apply__title">
-            Mint your
-            <br />
-            <em>producer pass.</em>
+            Make your <em>pass.</em>
           </h1>
           <p className="apply__lede">
-            Build your badge (it updates live), save it for the group chat, then hit the real application. It takes
-            about 3 minutes.
+            Build your badge, save it for the group chat, then head to the real application. About three minutes.
           </p>
 
           <form className="apply__form" onSubmit={(e) => e.preventDefault()}>
@@ -119,7 +124,7 @@ export default function Apply() {
                 max={LEVELS.length - 1}
                 value={pass.level}
                 onChange={(e) => set('level', Number(e.target.value))}
-                style={{ accentColor: pass.color }}
+                style={{ accentColor: 'var(--accent)' }}
               />
             </label>
 
@@ -133,7 +138,8 @@ export default function Apply() {
                     className={`swatch ${pass.color === c ? 'is-on' : ''}`}
                     style={{ background: c }}
                     onClick={() => set('color', c)}
-                    aria-label={`Colour ${c}`}
+                    aria-label={SWATCH_NAMES[c] ?? c}
+                    title={SWATCH_NAMES[c]}
                   />
                 ))}
               </div>
@@ -141,7 +147,7 @@ export default function Apply() {
 
             <div className="apply__actions">
               <button type="button" className="btn" onClick={download}>
-                ⤓ Download pass
+                Download pass
               </button>
               <a className="btn btn--primary" href={EVENT.applyUrl} target="_blank" rel="noreferrer">
                 Continue to application <span className="arrow">→</span>

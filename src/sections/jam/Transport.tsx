@@ -37,8 +37,6 @@ function BpmControl() {
 
 export default function Transport() {
   const playing = useJam((s) => s.playing)
-  const step = useJam((s) => s.step)
-  const bar = useJam((s) => s.bar)
   const swing = useJam((s) => s.swing)
   const presetName = useJam((s) => s.presetName)
   const { setSwing, loadPreset, randomize, clear } = useJam.getState()
@@ -54,7 +52,7 @@ export default function Transport() {
     const url = `${window.location.origin}/#beat=${encodeURIComponent(encodeBeat())}`
     try {
       await navigator.clipboard.writeText(url)
-      say('Link copied. Send it to a friend')
+      say('Link copied')
     } catch {
       window.prompt('Copy your beat link:', url)
     }
@@ -71,10 +69,8 @@ export default function Transport() {
     a.href = URL.createObjectURL(blob)
     a.download = `produceathon-beat.${blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'm4a' : 'webm'}`
     a.click()
-    say('Bounced! Check your downloads')
+    say('Saved to your downloads')
   }
-
-  const pos = step < 0 ? '001.1.01' : `${String(bar + 1).padStart(3, '0')}.${Math.floor(step / 4) + 1}.${String((step % 4) + 1).padStart(2, '0')}`
 
   return (
     <div className="tp">
@@ -89,10 +85,6 @@ export default function Transport() {
           </svg>
         )}
       </button>
-      <div className="tp__field">
-        <span className="tp__label mono">Position</span>
-        <span className="tp__lcd tp__lcd--pos mono">{pos}</span>
-      </div>
       <BpmControl />
       <div className="tp__field">
         <span className="tp__label mono">Swing {Math.round(swing * 100)}%</span>
@@ -108,7 +100,7 @@ export default function Transport() {
         />
       </div>
       <div className="tp__field tp__presets">
-        <span className="tp__label mono">Presets</span>
+        <span className="tp__label mono">Preset</span>
         <div className="tp__preset-row">
           {PRESETS.map((p) => (
             <button key={p.name} className={`tp__preset ${presetName === p.name ? 'is-on' : ''}`} onClick={() => loadPreset(p.name)}>
@@ -119,16 +111,17 @@ export default function Transport() {
       </div>
       <div className="tp__actions">
         <button className="tp__btn" onClick={randomize} title="Randomize every track (musically)">
-          🎲 Random
+          Randomize
         </button>
         <button className="tp__btn" onClick={clear}>
           Clear
         </button>
         <button className="tp__btn" onClick={share}>
-          ↗ Share
+          Share link
         </button>
         <button className={`tp__btn tp__btn--rec ${bouncing ? 'is-rec' : ''}`} onClick={bounce} title="Record 4 bars to an audio file">
-          ● {bouncing ? 'Recording' : 'Bounce'}
+          <i className="tp__rec-dot" aria-hidden />
+          {bouncing ? 'Recording' : 'Bounce'}
         </button>
       </div>
       {toast && <div className="tp__toast mono">{toast}</div>}

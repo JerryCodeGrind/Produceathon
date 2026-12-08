@@ -9,7 +9,9 @@ export default function NotFound() {
       <button className="nf__disc" onClick={() => audio.play('zap')} aria-label="Scratch the record">
         <span>404</span>
       </button>
-      <h1>Track not found.</h1>
+      <h1>
+        Track <em>not found.</em>
+      </h1>
       <p>This page skipped. Maybe it never made it out of the session.</p>
       <Link href="/" className="btn btn--primary">
         Back to side A <span className="arrow">→</span>

@@ -1,160 +1,133 @@
 .nav {
   position: fixed;
-  top: 14px;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  padding: 0 var(--page-pad);
-  pointer-events: none;
+  inset: 0 0 auto;
+  z-index: 100;
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    backdrop-filter 0.3s;
+  border-bottom: 1px solid transparent;
+}
+.nav.is-scrolled,
+.nav.is-open {
+  background: rgba(243, 241, 236, 0.82);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom-color: var(--line);
 }
 .nav__bar {
-  pointer-events: auto;
   max-width: var(--max);
   margin: 0 auto;
-  display: flex;
+  height: 72px;
+  padding: 0 var(--page-pad);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 16px;
-  padding: 8px 8px 8px 14px;
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  border: var(--border);
-  border-radius: 999px;
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow 0.3s var(--ease-out);
-}
-.nav.is-scrolled .nav__bar {
-  box-shadow: 4px 4px 0 var(--ink);
+  gap: 24px;
 }
 
+/* logo: a tiny record that spins while the beat plays */
 .nav__logo {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   text-decoration: none;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 20px;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  justify-self: start;
 }
 .nav__disc {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background:
-    radial-gradient(circle, var(--paper) 0 2px, var(--tomato) 2.5px 7px, transparent 7.5px),
-    repeating-radial-gradient(circle, #1f1838 0 1.5px, #2f2752 1.5px 3px);
-  box-shadow: 0 0 0 2px var(--ink);
-  animation: spin 1.8s linear infinite;
-  animation-play-state: paused;
+    radial-gradient(circle, var(--accent) 0 26%, transparent 27%),
+    repeating-radial-gradient(circle, #141414 0 1.5px, #2a2a2a 1.5px 3px);
 }
 .nav__disc.is-spinning {
-  animation-play-state: running;
-}
-.nav__logo:hover .nav__disc {
-  animation-play-state: running;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: spin 1.8s linear infinite;
 }
 
 .nav__links {
   display: flex;
-  gap: 2px;
-  margin-left: auto;
+  gap: 4px;
 }
 .nav__link {
   padding: 8px 14px;
   border-radius: 999px;
   text-decoration: none;
-  font-weight: 600;
-  font-size: 15px;
-  transition: background 0.2s;
+  font-size: 14px;
+  color: var(--ink-2);
+  transition:
+    color 0.2s,
+    background 0.2s;
 }
 .nav__link:hover {
-  background: var(--butter);
+  color: var(--ink);
 }
 .nav__link.active {
-  background: var(--ink);
-  color: var(--cream);
+  color: var(--ink);
+  background: rgba(20, 20, 20, 0.06);
 }
 
 .nav__right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  justify-self: end;
 }
 
-/* ── now playing ─────────────────────────────────────── */
+/* now playing: the site-wide beat */
 .nowplaying {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 12px 3px 3px;
-  border: 2px solid var(--ink);
+  gap: 10px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--line-2);
   border-radius: 999px;
-  background: var(--paper);
+  height: 38px;
 }
 .nowplaying__btn {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: none;
+  border: 0;
   background: var(--ink);
-  color: var(--cream);
+  color: var(--bg);
   display: grid;
   place-items: center;
-  transition: transform 0.2s var(--ease-spring), background 0.2s;
-}
-.nowplaying__btn:hover {
-  transform: scale(1.1);
+  transition: background 0.2s;
 }
 .nowplaying.is-playing .nowplaying__btn {
-  background: var(--tomato);
+  background: var(--accent);
+  color: #fff;
+}
+.nowplaying__btn svg {
+  width: 11px;
+  height: 11px;
 }
 .nowplaying__meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   text-decoration: none;
-  padding-left: 6px;
-}
-.nowplaying__text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-.nowplaying__label {
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.nowplaying__title {
-  font-size: 12px;
-  font-weight: 700;
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .nowplaying__eq {
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  height: 16px;
+  height: 12px;
 }
 .nowplaying__eq i {
-  width: 3px;
-  height: 4px;
-  background: var(--ink);
-  border-radius: 2px;
+  width: 2px;
+  height: 3px;
+  background: var(--ink-3);
+  border-radius: 1px;
 }
 .nowplaying.is-playing .nowplaying__eq i {
-  animation: eq 0.9s ease-in-out infinite;
-  background: var(--tomato);
+  background: var(--accent);
+  animation: eq 0.9s ease-in-out infinite alternate;
 }
 .nowplaying__eq i:nth-child(2) {
   animation-delay: -0.3s !important;
@@ -166,108 +139,100 @@
   animation-delay: -0.15s !important;
 }
 @keyframes eq {
-  0%,
-  100% {
-    height: 4px;
+  from {
+    height: 3px;
   }
-  50% {
-    height: 16px;
+  to {
+    height: 12px;
   }
+}
+.nowplaying__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  font-size: 11px;
+}
+.nowplaying__label {
+  color: var(--ink-3);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.nowplaying__title {
+  color: var(--ink);
+  white-space: nowrap;
 }
 
-/* ── mobile ─────────────────────────────────────────── */
 .nav__burger {
   display: none;
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  border: 2px solid var(--ink);
-  background: var(--butter);
-  position: relative;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
 .nav__burger span {
-  position: absolute;
-  left: 11px;
-  right: 11px;
-  height: 2.5px;
+  width: 14px;
+  height: 1.5px;
   background: var(--ink);
-  border-radius: 2px;
-  transition: transform 0.3s var(--ease-spring);
-}
-.nav__burger span:first-child {
-  top: 15px;
-}
-.nav__burger span:last-child {
-  bottom: 15px;
+  transition: transform 0.25s var(--ease-out);
 }
 .nav.is-open .nav__burger span:first-child {
-  transform: translateY(4.5px) rotate(45deg);
+  transform: translateY(3.25px) rotate(45deg);
 }
 .nav.is-open .nav__burger span:last-child {
-  transform: translateY(-4.5px) rotate(-45deg);
+  transform: translateY(-3.25px) rotate(-45deg);
 }
 
 .nav__sheet {
-  pointer-events: auto;
-  margin: 10px auto 0;
-  max-width: var(--max);
-  padding: 18px;
-  background: var(--paper);
-  border: var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  padding: 8px var(--page-pad) 28px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 .nav__sheet[hidden] {
   display: none;
 }
 .nav__sheet-link {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 34px;
-  letter-spacing: -0.03em;
-  text-decoration: none;
-  padding: 6px 4px;
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  animation: sheetIn 0.45s var(--ease-spring) both;
-  animation-delay: calc(var(--i) * 40ms);
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+  animation: notesIn 0.4s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 0.04s);
 }
 .nav__sheet-link .mono {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 .nav__sheet .btn {
-  align-self: flex-start;
-  margin-top: 12px;
-}
-@keyframes sheetIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
+  margin-top: 22px;
 }
 
-@media (max-width: 1060px) {
-  .nav__links {
-    display: none;
+@media (max-width: 1020px) {
+  .nav__bar {
+    grid-template-columns: auto 1fr;
   }
-  .nav__right {
-    margin-left: auto;
-  }
-}
-@media (max-width: 720px) {
-  .nav__cta,
-  .nowplaying__text {
+  .nav__links,
+  .nav__cta {
     display: none;
   }
   .nav__burger {
-    display: block;
+    display: flex;
+  }
+}
+@media (max-width: 480px) {
+  .nowplaying__text {
+    display: none;
   }
   .nowplaying {
-    padding-right: 8px;
+    padding-right: 10px;
   }
 }

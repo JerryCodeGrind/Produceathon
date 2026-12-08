@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
-import '@fontsource-variable/bricolage-grotesque/wdth.css'
-import '@fontsource-variable/space-grotesk'
-import '@fontsource-variable/jetbrains-mono'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
+import '@fontsource/instrument-serif/400.css'
+import '@fontsource/instrument-serif/400-italic.css'
 import '../styles/global.css'
 import SiteShell from '../components/SiteShell'
 import { EVENT } from '../data/event'
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#FFF4E6',
+  themeColor: '#F3F1EC',
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
