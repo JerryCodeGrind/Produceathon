@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import Link from 'next/link'
 import { EVENT } from '../data/event'
 import './CallToAction.css'
 
@@ -20,10 +20,10 @@ export default function CallToAction() {
             {EVENT.dateLabel} · {EVENT.venue.name}. Make your producer pass, then fill out the 3-minute application.
           </p>
           <div className="cta__btns">
-            <Link to="/apply" className="btn btn--ink">
+            <Link href="/apply" className="btn btn--ink">
               Get your pass <span className="arrow">→</span>
             </Link>
-            <Link to="/venue" className="btn">
+            <Link href="/venue" className="btn">
               See the venue
             </Link>
           </div>

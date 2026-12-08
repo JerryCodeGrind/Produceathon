@@ -1,6 +1,7 @@
-import { Link } from 'react-router-dom'
+'use client'
+
+import Link from 'next/link'
 import { audio } from '../audio'
-import './NotFound.css'
 
 export default function NotFound() {
   return (
@@ -10,7 +11,7 @@ export default function NotFound() {
       </button>
       <h1>Track not found.</h1>
       <p>This page skipped. Maybe it never made it out of the session.</p>
-      <Link to="/" className="btn btn--primary">
+      <Link href="/" className="btn btn--primary">
         Back to side A <span className="arrow">→</span>
       </Link>
     </div>

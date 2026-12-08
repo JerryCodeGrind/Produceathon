@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom'
+'use client'
+
+import Link from 'next/link'
 import { HISTORY, ME, OPEN_ROLES, SONGS } from '../data/team'
 import { EVENT } from '../data/event'
 import { useJam } from '../store/jam'
@@ -111,7 +113,7 @@ export default function Team() {
             <a className="btn btn--ink" href={`mailto:${EVENT.contactEmail}?subject=I want to help with ${EVENT.name}`}>
               Get in touch <span className="arrow">→</span>
             </a>
-            <Link to="/apply" className="btn">
+            <Link href="/apply" className="btn">
               Or just come make music
             </Link>
           </div>

@@ -1,5 +1,7 @@
+'use client'
+
 import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import Link from 'next/link'
 import LazyCanvas from '../three/LazyCanvas'
 import VenueScene from '../venue/VenueScene'
 import { VENUE_INFO, ZONES } from '../data/venue'
@@ -112,7 +114,7 @@ export default function Venue() {
             <a className="btn btn--ink" href={EVENT.venue.mapsUrl} target="_blank" rel="noreferrer">
               Open in Maps <span className="arrow">↗</span>
             </a>
-            <Link to="/apply" className="btn btn--primary">
+            <Link href="/apply" className="btn btn--primary">
               Save me a seat <span className="arrow">→</span>
             </Link>
           </div>

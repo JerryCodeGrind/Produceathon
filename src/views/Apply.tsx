@@ -1,3 +1,5 @@
+'use client'
+
 import { Suspense, lazy, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { EVENT } from '../data/event'

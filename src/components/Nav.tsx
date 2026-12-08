@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useJam } from '../store/jam'
 import { audio } from '../audio'
 import './Nav.css'
@@ -34,7 +35,7 @@ export function NowPlaying() {
           </svg>
         )}
       </button>
-      <Link to="/#jam" className="nowplaying__meta" title="Edit this beat in the Jam Room">
+      <Link href="/#jam" className="nowplaying__meta" title="Edit this beat in the Jam Room">
         <span className="nowplaying__eq" aria-hidden>
           <i />
           <i />
@@ -56,9 +57,9 @@ export default function Nav() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const playing = useJam((s) => s.playing)
-  const location = useLocation()
+  const pathname = usePathname()
 
-  useEffect(() => setOpen(false), [location])
+  useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
     onScroll()
@@ -69,28 +70,30 @@ export default function Nav() {
   return (
     <header className={`nav ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
       <div className="nav__bar">
-        <Link to="/" className="nav__logo" aria-label="Produceathon home">
+        <Link href="/" className="nav__logo" aria-label="Produceathon home">
           <span className={`nav__disc ${playing ? 'is-spinning' : ''}`} aria-hidden />
           <span className="nav__word">produceathon</span>
         </Link>
 
         <nav className="nav__links" aria-label="Main">
-          {LINKS.map((l) =>
-            l.to.includes('#') ? (
-              <Link key={l.to} to={l.to} className="nav__link">
+          {LINKS.map((l) => {
+            const active = !l.to.includes('#') && pathname === l.to
+            return (
+              <Link
+                key={l.to}
+                href={l.to}
+                className={`nav__link ${active ? 'active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+              >
                 {l.label}
               </Link>
-            ) : (
-              <NavLink key={l.to} to={l.to} className="nav__link">
-                {l.label}
-              </NavLink>
-            ),
-          )}
+            )
+          })}
         </nav>
 
         <div className="nav__right">
           <NowPlaying />
-          <Link to="/apply" className="btn btn--primary btn--sm nav__cta">
+          <Link href="/apply" className="btn btn--primary btn--sm nav__cta">
             Apply <span className="arrow">→</span>
           </Link>
           <button className="nav__burger" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open}>
@@ -102,11 +105,17 @@ export default function Nav() {
 
       <div className="nav__sheet" hidden={!open}>
         {LINKS.map((l, i) => (
-          <Link key={l.to} to={l.to} className="nav__sheet-link" style={{ ['--i' as string]: i }}>
+          <Link
+            key={l.to}
+            href={l.to}
+            className="nav__sheet-link"
+            style={{ ['--i' as string]: i }}
+            onClick={() => setOpen(false)}
+          >
             <span className="mono">0{i + 1}</span> {l.label}
           </Link>
         ))}
-        <Link to="/apply" className="btn btn--primary">
+        <Link href="/apply" className="btn btn--primary" onClick={() => setOpen(false)}>
           Apply now <span className="arrow">→</span>
         </Link>
       </div>

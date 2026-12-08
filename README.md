@@ -2,11 +2,11 @@
 
 A hackathon for music. Producers, singers, rappers and the "I've never opened a DAW" crowd get 24 hours to make a song, a snippet, or something that has no name yet.
 
-This is the event's website: React + React Three Fiber, every sound synthesized live in the browser, no audio files and no 3D model downloads.
+This is the event's website: **Next.js** (App Router) + **React Three Fiber**, every sound synthesized live in the browser, no audio files and no 3D model downloads.
 
 ## Run it
 
-You need **Node 20.19+ or 22.12+** (`node -v` to check).
+You need **Node 20.9 or newer** (`node -v` to check).
 
 ```bash
 npm install
@@ -16,15 +16,15 @@ npm install
 npm run dev
 ```
 
-Vite opens http://localhost:5173 for you. Other scripts:
+Then open http://localhost:3000. Other scripts:
 
-| Script              | What it does                                  |
-| ------------------- | --------------------------------------------- |
-| `npm run build`     | Production build into `dist/`                 |
-| `npm run preview`   | Serve the production build locally            |
-| `npm run typecheck` | TypeScript check without emitting             |
+| Script              | What it does                                          |
+| ------------------- | ----------------------------------------------------- |
+| `npm run build`     | Production build into `.next/`                        |
+| `npm start`         | Serve the production build (run `build` first)        |
+| `npm run typecheck` | TypeScript check without emitting                     |
 
-> Deploying: it's a single-page app with client-side routes (`/venue`, `/team`, `/apply`). On Netlify/Vercel/Cloudflare Pages, add the usual "rewrite everything to `/index.html`" rule so deep links work.
+**Deploying:** import the repo on [Vercel](https://vercel.com/new) and click Deploy; there's nothing to configure. Every page is prerendered to static HTML, so any host that runs Next.js works too.
 
 ## What's on the site
 
@@ -112,7 +112,10 @@ function Trumpet() {
 
 ```
 src/
-  pages/        Home, Venue, Team, Apply, NotFound
+  app/          Next.js routes: layout.tsx (fonts, metadata, nav/footer), page.tsx (home),
+                venue/, team/, apply/ and not-found.tsx. Page titles live here.
+  views/        The page components those routes render (Home, Venue, Team, Apply, NotFound)
+  components/   Nav, Footer, Marquee and SiteShell (the parts that stay between pages)
   sections/     Home page sections (hero, about, schedule, jam, prizes, faq, cta)
   sections/jam/ Sequencer UI: transport, sound browser, channel rack, keys, visualizer
   three/        Shared 3D: MouseParallax, InstrumentRig, materials, LazyCanvas, hooks
@@ -130,4 +133,7 @@ src/
 - **Performance:** each 3D canvas only mounts when it scrolls near the viewport, and pauses rendering when off-screen. With `prefers-reduced-motion` on, the hero parallax, sparkle drift, tracklist auto-advance and scroll reveals are switched off.
 - **Mouse parallax:** `src/three/MouseParallax.tsx` is your component, adapted. The mouse is kept in a ref instead of state so it doesn't re-render, damping is frame-rate independent, and it takes a `target` to orbit around.
 - **Physics warning:** the console warning "using deprecated parameters for the initialization function" comes from Rapier's WASM loader inside `@react-three/rapier`. It's harmless.
+- **Server rendering:** pages are prerendered to HTML at build time, so the text is there for search engines and link previews. The 3D scenes and audio only start in the browser.
+- **Console notices you can ignore:** "was preloaded using link preload but not used" is Next prefetching the pages linked in the nav so they open instantly.
+- **`AGENTS.md`:** Next writes this note for AI coding tools on every `next dev`. It's safe to leave alone.
 - **React version:** React is pinned to `~19.3` because `@react-three/fiber` 9.8 declares a peer range below 19.4.

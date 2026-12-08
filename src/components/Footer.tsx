@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import Link from 'next/link'
 import { EVENT } from '../data/event'
 import Marquee from './Marquee'
 import './Footer.css'
@@ -15,18 +15,18 @@ export default function Footer() {
             <br />
             the <span className="footer__hl">studio.</span>
           </h2>
-          <Link to="/apply" className="btn btn--primary">
+          <Link href="/apply" className="btn btn--primary">
             Get your producer pass <span className="arrow">→</span>
           </Link>
         </div>
         <div className="footer__cols">
           <div>
             <p className="footer__h mono">Pages</p>
-            <Link to="/">Home</Link>
-            <Link to="/#jam">Jam Room</Link>
-            <Link to="/venue">Venue</Link>
-            <Link to="/team">Team</Link>
-            <Link to="/apply">Apply</Link>
+            <Link href="/">Home</Link>
+            <Link href="/#jam">Jam Room</Link>
+            <Link href="/venue">Venue</Link>
+            <Link href="/team">Team</Link>
+            <Link href="/apply">Apply</Link>
           </div>
           <div>
             <p className="footer__h mono">Say hi</p>

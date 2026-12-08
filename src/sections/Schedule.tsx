@@ -14,8 +14,9 @@ function waveform(seed: string, width: number) {
   let d = ''
   for (let i = 0; i < bars; i++) {
     h = (h * 1103515245 + 12345) >>> 0
-    const amp = 3 + ((h >>> 16) % 100) / 100 * 11 * (0.6 + 0.4 * Math.sin(i / 3))
-    d += `M${i * 5 + 2} ${16 - amp}V${16 + amp}`
+    // rounded so the server and the browser produce the exact same path (no hydration mismatch)
+    const amp = Math.round((3 + (((h >>> 16) % 100) / 100) * 11 * (0.6 + 0.4 * Math.sin(i / 3))) * 10) / 10
+    d += `M${i * 5 + 2} ${(16 - amp).toFixed(1)}V${(16 + amp).toFixed(1)}`
   }
   return d
 }

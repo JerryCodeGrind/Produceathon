@@ -1,5 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { EVENT } from '../data/event'
 import { VIBES, VIBE_ORDER, useVibe } from '../store/vibe'
 import { useJam } from '../store/jam'
@@ -8,14 +9,18 @@ import { audio } from '../audio'
 import type { Pop } from './HeroScene'
 import './Hero.css'
 
-const HeroScene = lazy(() => import('./HeroScene'))
+// WebGL only exists in the browser, so skip this on the server
+const HeroScene = dynamic(() => import('./HeroScene'), { ssr: false })
 
 function useCountdown(iso: string) {
-  const [now, setNow] = useState(() => Date.now())
+  // null until mounted: the server's clock would never match the visitor's
+  const [now, setNow] = useState<number | null>(null)
   useEffect(() => {
+    setNow(Date.now())
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
+  if (now === null) return { d: 0, text: '---:--:--:--', live: false }
   const diff = Math.max(0, new Date(iso).getTime() - now)
   const d = Math.floor(diff / 86_400_000)
   const h = Math.floor(diff / 3_600_000) % 24
@@ -103,9 +108,7 @@ export default function Hero() {
 
       {/* Layer 2: the 3D instruments */}
       <div className="hero__canvas">
-        <Suspense fallback={null}>
-          <HeroScene onPop={onPop} />
-        </Suspense>
+        <HeroScene onPop={onPop} />
       </div>
 
       {/* Layer 3: interface */}
@@ -122,7 +125,7 @@ export default function Hero() {
         <div className="hero__center">
           <p className="hero__tagline">{EVENT.tagline}</p>
           <div className="hero__ctas">
-            <Link to="/apply" className="btn btn--primary">
+            <Link href="/apply" className="btn btn--primary">
               Apply to make noise <span className="arrow">→</span>
             </Link>
             <button className="btn" onClick={() => audio.toggle()} onPointerEnter={audio.preload}>
