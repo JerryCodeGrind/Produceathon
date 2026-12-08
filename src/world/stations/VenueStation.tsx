@@ -81,7 +81,7 @@ export default function VenueStation({ near }: StationProps) {
   const drag = useRef<{ x: number; yaw: number } | null>(null)
   const ring = useRef<THREE.Mesh>(null)
 
-  const base = side.s * (side.portrait ? 0.24 : 0.27)
+  const base = side.s * (side.portrait ? 0.2 : 0.27)
   const active = ZONES.find((z) => z.id === zone)
 
   useFrame((state, rawDt) => {
@@ -96,8 +96,9 @@ export default function VenueStation({ near }: StationProps) {
       yawTarget.current += (home - yawTarget.current) * dt * 0.4
     }
     yaw.current += (yawTarget.current - yaw.current) * k
-    zoom.current += ((active ? 1.45 : 1) - zoom.current) * k
-    const want = active ? v.set(...active.pin).setY(0.8) : CENTRE
+    zoom.current += ((active ? 1.2 : 1) - zoom.current) * k
+    // lean toward the zone rather than centring it, so the floor stays clear of the text
+    const want = active ? v.set(...active.pin).setY(0.8).lerp(CENTRE, 0.45) : CENTRE
     focal.current.lerp(want, k)
 
     // place the group so the focused point of the floor sits at the station's focal point
@@ -108,7 +109,7 @@ export default function VenueStation({ near }: StationProps) {
     g.scale.setScalar(s)
     v.copy(focal.current).multiplyScalar(s).applyQuaternion(q)
     // a focused zone sits a little right of centre, away from the text
-    const nudge = active && !side.portrait ? 0.5 : 0
+    const nudge = active && !side.portrait ? 0.3 : 0
     g.position.set(side.x + nudge - v.x, side.y - 0.35 - v.y + Math.sin(state.clock.elapsedTime * 0.5) * 0.04, -1 - v.z)
 
     // a glowing ring on the floor under the focused zone

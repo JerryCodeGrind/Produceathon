@@ -1,66 +1,34 @@
+/* solid, so nothing from the 3D world shows through */
 .footer {
+  background: var(--bg);
   border-top: 1px solid var(--line);
-  padding-top: clamp(80px, 10vw, 140px);
+  padding: clamp(72px, 9vw, 120px) 0 32px;
 }
-.footer__inner {
-  display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: 60px;
-  align-items: end;
-}
-.footer__big h2 {
-  font-size: clamp(44px, 7vw, 96px);
+.footer__big {
+  font-size: clamp(40px, 6vw, 80px);
 }
 .footer__when {
-  margin: 22px 0 28px;
-  font-size: 13px;
-  color: var(--ink-3);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.footer__cols {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-}
-.footer__cols > div {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.footer__cols a {
-  text-decoration: none;
+  margin: 18px 0 28px;
+  font-size: clamp(18px, 1.5vw, 21px);
   color: var(--ink-2);
-  font-size: 15px;
-  width: fit-content;
-  transition: color 0.2s;
 }
-.footer__cols a:hover {
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: clamp(64px, 8vw, 110px);
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  color: var(--ink-3);
+}
+.footer__links a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.footer__links a:hover {
   color: var(--accent);
 }
-.footer__h {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-3);
-  margin-bottom: 6px;
-}
-.footer__base {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-top: clamp(70px, 9vw, 120px);
-  padding-top: 22px;
-  padding-bottom: 28px;
-  border-top: 1px solid var(--line);
-  font-size: 11.5px;
-  color: var(--ink-3);
-}
-
-@media (max-width: 760px) {
-  .footer__inner {
-    grid-template-columns: 1fr;
-    align-items: start;
-  }
+.footer__links span {
+  margin-left: auto;
 }

@@ -337,6 +337,7 @@ export default function Apply() {
             </>
           )}
         </div>
+        <div className="stage__art" aria-hidden />
       </div>
     </section>
   )

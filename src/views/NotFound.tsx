@@ -1,21 +1,24 @@
-'use client'
-
 import Link from 'next/link'
-import { audio } from '../audio'
 
 export default function NotFound() {
   return (
-    <div className="nf" data-station="orbs">
-      <button className="nf__disc" onClick={() => audio.play('zap')} aria-label="Scratch the record">
-        <span>404</span>
-      </button>
-      <h1>
-        Track <em>not found.</em>
-      </h1>
-      <p>This page skipped. Maybe it never made it out of the session.</p>
-      <Link href="/" className="btn btn--primary">
-        Back to side A <span className="arrow">→</span>
-      </Link>
-    </div>
+    <section className="section stage nf" data-station="orbs">
+      <div className="wrap">
+        <div className="stage__col">
+          <span className="eyebrow">404</span>
+          <h1 className="section-title">
+            Track <em>not found.</em>
+          </h1>
+          <div className="stage__art" aria-hidden />
+          <ul className="notes">
+            <li>This page skipped.</li>
+            <li>Maybe it never made it out of the session.</li>
+          </ul>
+          <Link href="/" className="btn btn--primary nf__home">
+            Back home <span className="arrow">→</span>
+          </Link>
+        </div>
+      </div>
+    </section>
   )
 }

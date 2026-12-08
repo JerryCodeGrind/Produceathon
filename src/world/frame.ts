@@ -24,14 +24,15 @@ export function useFrameSize() {
 
 /**
  * Where a station's centrepiece sits: to the right of the text on wide
- * screens, low and smaller on phones (the text scrolls over it there).
+ * screens. On tall screens it's centred and smaller, and the world moves it
+ * into the section's .stage__art slot.
  */
 export function useSide(fraction = 0.44) {
   const f = useFrameSize()
   return useMemo(
     () =>
       f.portrait
-        ? { x: 0, y: -f.hh * 0.5, s: Math.min(0.62, f.hw / 3.3), portrait: true }
+        ? { x: 0, y: 0, s: Math.min(0.62, f.hw / 3.3), portrait: true }
         : { x: f.hw * fraction, y: -0.1, s: Math.min(1, f.hw / 5.8), portrait: false },
     [f, fraction],
   )

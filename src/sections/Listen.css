@@ -1,94 +1,41 @@
 .crate {
   list-style: none;
-  margin: clamp(40px, 5vw, 56px) 0 0;
+  margin: 18px 0 0;
   padding: 0;
-  display: grid;
-  gap: 8px;
 }
-.sleeve {
+.crate button {
   width: 100%;
   display: grid;
-  grid-template-columns: 52px 1fr auto;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 18px 10px 10px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  backdrop-filter: blur(12px);
+  grid-template-columns: 22px 42px 1fr auto;
+  align-items: baseline;
+  padding: 8px 0;
   text-align: left;
-  transition:
-    border-color 0.2s,
-    background 0.2s,
-    transform 0.3s var(--ease-out);
+  font-size: clamp(19px, 1.55vw, 22px);
+  letter-spacing: -0.018em;
+  transition: color 0.2s;
 }
-.sleeve:hover {
-  border-color: var(--line-2);
-  transform: translateX(4px);
-}
-.sleeve.is-on {
-  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-}
-
-/* a tiny record with the same label colour as the one on the deck */
-.sleeve__disc {
-  position: relative;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: repeating-radial-gradient(circle, #0d0d10 0 1.5px, #1d1d22 1.5px 3px);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-.sleeve__disc span {
-  position: absolute;
-  inset: 34%;
-  border-radius: 50%;
-  background: var(--label);
-}
-.sleeve__disc span::after {
-  content: '';
-  position: absolute;
-  inset: 42%;
-  border-radius: 50%;
-  background: #0d0d10;
-}
-.sleeve.is-playing .sleeve__disc {
-  animation: spin 1.8s linear infinite;
-}
-
-.sleeve__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.sleeve__text strong {
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.sleeve__text .mono {
-  font-size: 11.5px;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sleeve__state {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
-}
-.sleeve.is-playing .sleeve__state {
+.crate button:hover,
+.crate button.is-on {
   color: var(--accent-tint, #a996ff);
 }
-
-.listen__deck {
-  margin-top: 22px;
+/* the record's label colour */
+.crate__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--label);
+  box-shadow: 0 0 0 3px #26242f;
+  transform: translateY(-1px);
 }
-.listen__now {
-  font-size: 12px;
-  opacity: 0.75;
+.crate button.is-on .crate__dot {
+  animation: spin 1.6s linear infinite;
+  box-shadow: 0 0 0 3px #26242f, 0 0 0 4px var(--label);
+}
+.crate__num,
+.crate__bpm {
+  font-size: 0.62em;
+  color: var(--ink-3);
+}
+.crate button.is-on .crate__bpm {
+  color: inherit;
 }

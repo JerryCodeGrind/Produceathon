@@ -28,7 +28,9 @@ Then open http://localhost:3000. Other scripts:
 
 ## A 3D world behind the whole site
 
-One WebGL canvas sits fixed behind every page (`src/world/World.tsx`). Each page section marked with a `data-station="…"` attribute gets its own little "dimension" in that world. As you scroll, the camera flies from one to the next along a curved path, through a violet portal ring, while the lens widens mid-flight and the backdrop colour shifts. Text sits in the left column and the scene sits on the right; on phones the scene sits low and the text scrolls over it.
+One WebGL canvas sits fixed behind every page (`src/world/World.tsx`). Each page section marked with a `data-station="…"` attribute gets its own little "dimension" in that world. As you scroll, the camera flies from one to the next along a curved path, through a violet portal ring, while the lens widens mid-flight. Each section's backdrop colour is painted exactly behind that section, and the nav takes the colour of whatever is under it (and goes dark over the listening room).
+
+Text and 3D never overlap: on wide screens the text sits in the left column and the scene on the right. On phones each section has an empty `.stage__art` slot right under its headline, and the world moves that section's scene into the slot so it scrolls with the page.
 
 | Section        | Station (`src/world/stations/`) | What you can do with it                                                                                           |
 | -------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -44,7 +46,7 @@ One WebGL canvas sits fixed behind every page (`src/world/World.tsx`). Each page
 
 Stations mount just before the camera reaches them and only the nearby ones are drawn, so the page stays light. With `prefers-reduced-motion` on, the flight is quicker and the lens warp and parallax are switched off.
 
-**Adding a station:** write a component that takes `{ index, near }` (do no per-frame work when `near` is false), register it in `STATIONS` in `World.tsx` with a backdrop colour, and put `data-station="yourname"` on a section. Build it as if the camera were 10 units in front of it; `useSide()` in `src/world/frame.ts` tells you where the right-hand spot is on this screen. Ignore clicks on page UI with `fromUi(e)`.
+**Adding a station:** write a component that takes `{ index, near }` (do no per-frame work when `near` is false), register it in `STATIONS` in `World.tsx` with a backdrop colour, and put `data-station="yourname"` on a section, with a `<div className="stage__art" aria-hidden />` slot under its headline for phones. Build it as if the camera were 10 units in front of it; `useSide()` in `src/world/frame.ts` tells you where the right-hand spot is on this screen. Ignore clicks on page UI with `fromUi(e)`.
 
 ## The pages
 
@@ -79,22 +81,22 @@ All the copy lives in `src/data/`. Search the project for `TODO` to find every p
 | File                   | What to change                                                                                           |
 | ---------------------- | -------------------------------------------------------------------------------------------------------- |
 | `src/data/event.ts`    | **Dates** (`dateLabel` is what the site shows), contact email, socials, `venue.confirmed`               |
-| `src/data/team.ts`     | Your name, role, bio, photo (drop it in `public/` and set `photo: '/me.jpg'`; it also goes on the 3D polaroid), links, history, songs |
+| `src/data/team.ts`     | Your name, role, three short `notes` about you, photo (drop it in `public/` and set `photo: '/me.jpg'`; it also goes on the 3D polaroid), links, songs and the roles you're looking for |
 | `src/data/schedule.ts` | The run sheet (hours are counted from midnight on day 1, so `33` = 9am day 2). The agenda groups it by day. |
 | `src/data/prizes.ts`   | The six big prize tracks, the craft prizes and the genre prizes. Icons are [lucide](https://lucide.dev/icons) names; add new ones to `ICONS` in `src/sections/Prizes.tsx`. |
 | `src/data/apply.ts`    | The roles, genres and experience levels on the application                                               |
-| `src/data/faq.ts`      | FAQ answers                                                                                              |
-| `src/data/venue.ts`    | Zone descriptions and the getting-there / accessibility cards                                            |
-| `src/data/about.ts`    | The "The idea" tracklist pitch                                                                           |
+| `src/data/faq.ts`      | FAQ questions and one-line answers                                                                       |
+| `src/data/venue.ts`    | Zone descriptions and the "Good to know" notes (`VENUE_NOTES`)                                           |
+| `src/data/about.ts`    | The "The idea" notes, one short line each                                                                |
 | `src/data/records.ts`  | Label colours of the records in the listening room                                                       |
 
-**Songs on the team section:** give a song a `url` to link it, or an `embed` (a Spotify / SoundCloud / YouTube embed URL) to show a player instead.
+**House style:** no cards or boxes anywhere. Every section is a headline, then short notes (`ul.notes`, one line each) and a subhead or two. Keep new copy that short.
 
 ## The look
 
 Warm off-white paper, near-black ink and one **violet** signal colour (`#6A4CFF`). Headlines are set in **Geist**, with one word in **Instrument Serif** italic for a bit of personality; small labels use **Geist Mono**. The fonts are self-hosted through fontsource, so there are no requests to Google Fonts.
 
-All the colours, spacing and radii are CSS variables at the top of `src/styles/global.css`. To re-skin the site, change `--accent` there, `VIOLET` in `src/world/frame.ts` and `accent` in `src/three/instruments/palette.ts`. Content that floats over a scene uses the `.glass` class (frosted panel); the listening room uses `.section--dark`, which flips the ink colours.
+All the colours, spacing and radii are CSS variables at the top of `src/styles/global.css`. To re-skin the site, change `--accent` there, `VIOLET` in `src/world/frame.ts` and `accent` in `src/three/instruments/palette.ts`. The listening room uses `.section--dark`, which flips the ink colours.
 
 ## The physics hero
 

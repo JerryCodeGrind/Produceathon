@@ -2,18 +2,32 @@
   position: fixed;
   inset: 0 0 auto;
   z-index: 100;
-  transition:
-    background 0.3s,
-    border-color 0.3s,
-    backdrop-filter 0.3s;
+  /* the colour of the section under it (the world sets --world-bg). 99%, not
+     100%: Chrome skips drawing parts of the 3D canvas under a fully opaque
+     fixed bar, and gets the wrong strip (a blank band along the bottom). */
+  background: color-mix(in srgb, var(--world-bg, var(--bg)) 99%, transparent);
+  color: var(--ink);
   border-bottom: 1px solid transparent;
+  transition:
+    background 0.25s,
+    border-color 0.25s,
+    color 0.25s;
 }
 .nav.is-scrolled,
 .nav.is-open {
-  background: rgba(243, 241, 236, 0.82);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
   border-bottom-color: var(--line);
+}
+/* over the dark listening room */
+.nav.is-dark {
+  --bg: #121117;
+  --ink: #f1eff8;
+  --ink-2: #b9b5c8;
+  --ink-3: #85819a;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-2: rgba(255, 255, 255, 0.22);
+}
+.nav.is-dark .nav__link.active {
+  background: rgba(255, 255, 255, 0.08);
 }
 .nav__bar {
   max-width: var(--max);

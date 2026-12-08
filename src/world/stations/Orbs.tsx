@@ -28,17 +28,14 @@ export default function Orbs({ near }: StationProps) {
   const orbs = useMemo(() => {
     let seed = 11
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-    // keep the space behind the headline clear (top left on wide screens, the top on phones)
-    const clear = (x: number, y: number) => (f.portrait ? y > -0.1 : x < 0.2 && x > -0.9 && y > -0.55 && y < 0.8)
+    // wide screens: only the right-hand side, never behind the text.
+    // tall screens: a band that the world moves into the section's art slot.
     return Array.from({ length: N }, () => {
-      let x = 0
-      let y = 0
-      do {
-        x = (rnd() - 0.5) * 2
-        y = (rnd() - 0.5) * 2
-      } while (clear(x, y))
+      const x = f.portrait ? (rnd() - 0.5) * 2 : 0.2 + rnd() * 0.8
+      const y = (rnd() - 0.5) * 2
       const home = new THREE.Vector3(x, y, -rnd() * 4)
-      return { home, pos: home.clone(), vel: new THREE.Vector3(), r: 0.1 + rnd() ** 2 * 0.45, phase: rnd() * 6, color: PALETTE[Math.floor(rnd() * PALETTE.length)], cool: 0 }
+      const r = (0.1 + rnd() ** 2 * 0.45) * (f.portrait ? 0.6 : 1)
+      return { home, pos: home.clone(), vel: new THREE.Vector3(), r, phase: rnd() * 6, color: PALETTE[Math.floor(rnd() * PALETTE.length)], cool: 0 }
     })
   }, [f.portrait])
 
@@ -61,8 +58,8 @@ export default function Orbs({ near }: StationProps) {
     plane.constant = -g.getWorldPosition(p).z
     const has = ray.ray.intersectPlane(plane, hit)
     if (has) g.worldToLocal(hit)
-    const spreadX = f.hw * (f.portrait ? 0.9 : 1.05)
-    const spreadY = f.hh * 0.95
+    const spreadX = f.hw * (f.portrait ? 1.1 : 1.25)
+    const spreadY = f.hh * (f.portrait ? 0.42 : 1.1)
     const now = performance.now()
     orbs.forEach((o, i) => {
       const hx = o.home.x * spreadX + Math.sin(t * 0.3 + o.phase) * 0.3
@@ -74,13 +71,13 @@ export default function Orbs({ near }: StationProps) {
         const dx = o.pos.x - hit.x
         const dy = o.pos.y - hit.y
         const d2 = dx * dx + dy * dy
-        const reach = 1.3 + o.r
+        const reach = (f.portrait ? 0.8 : 1.3) + o.r
         if (d2 < reach * reach) {
           const d = Math.sqrt(d2) + 1e-4
           const push = (1 - d / reach) * 26 * dt
           o.vel.x += (dx / d) * push
           o.vel.y += (dy / d) * push
-          if (push > 0.32 && now > o.cool && o.r > 0.3) {
+          if (push > 0.32 && now > o.cool && o.r > (f.portrait ? 0.18 : 0.3)) {
             o.cool = now + 900
             audio.play('pluck', 0.25 + o.r * 0.5)
           }

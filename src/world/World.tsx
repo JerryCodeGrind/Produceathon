@@ -6,7 +6,7 @@ import { Environment, Lightformer } from '@react-three/drei'
 import { usePathname } from 'next/navigation'
 import * as THREE from 'three'
 import { live } from './store'
-import { CAM_DIST, FOV, VIOLET } from './frame'
+import { CAM_DIST, FOV, VIOLET, useFrameSize } from './frame'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import Studio from './stations/Studio'
 import Waves from './stations/Waves'
@@ -97,10 +97,42 @@ function Rig({ found, reduced }: { found: Found[]; reduced: boolean }) {
   const snap = useRef(true)
 
   useEffect(() => {
-    scene.background = bg
+    scene.background = null
     scene.fog = new THREE.Fog(bg, 22, 60)
     snap.current = true
   }, [scene, bg, found])
+
+  // Each section's colour is painted exactly behind that section, so a dark
+  // section's light text is never on a light backdrop (or the other way round).
+  const bands = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uTop: { value: new THREE.Color('#F4F3F0') },
+          uBottom: { value: new THREE.Color('#F4F3F0') },
+          uEdge: { value: 1e6 },
+          uHeight: { value: 1 },
+        },
+        vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `
+          uniform vec3 uTop;
+          uniform vec3 uBottom;
+          uniform float uEdge;
+          uniform float uHeight;
+          void main() {
+            float fromTop = uHeight - gl_FragCoord.y;
+            gl_FragColor = vec4(fromTop < uEdge ? uTop : uBottom, 1.0);
+            #include <colorspace_fragment>
+          }
+        `,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    [],
+  )
+  useEffect(() => () => bands.dispose(), [bands])
+  const buffer = useMemo(() => new THREE.Vector2(), [])
+  const navTone = useRef('')
 
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20)
@@ -153,15 +185,49 @@ function Rig({ found, reduced }: { found: Found[]; reduced: boolean }) {
       cam.updateProjectionMatrix()
     }
 
-    // blend the backdrop and fog between the two nearest dimensions
+    // fog fades between the two nearest dimensions
     if (colors.length) {
       const i0 = Math.min(n - 1, Math.floor(live.t))
       const i1 = Math.min(n - 1, i0 + 1)
-      // linger in the darker of the two, so light text never sits on a half-way grey
-      const dark0 = colors[i0].getHSL(hsl).l < colors[i1].getHSL(hsl).l
-      const k = colors[i0].equals(colors[i1]) ? frac : dark0 ? frac * frac * frac : 1 - (1 - frac) ** 3
-      bg.copy(colors[i0]).lerp(colors[i1], k)
+      bg.copy(colors[i0]).lerp(colors[i1], frac)
       ;(scene.fog as THREE.Fog | null)?.color.copy(bg)
+
+      // the backdrop: the colour of the section at the top of the screen,
+      // then the next section's colour from where that one starts
+      let top = n - 1
+      for (let i = 0; i < n; i++) {
+        if (found[i].el.getBoundingClientRect().bottom > 0) {
+          top = i
+          break
+        }
+      }
+      const next = Math.min(n - 1, top + 1)
+      const edge = top === next ? 1e6 : found[next].el.getBoundingClientRect().top
+      state.gl.getDrawingBufferSize(buffer)
+      const scale = buffer.y / vh
+      bands.uniforms.uTop.value.copy(colors[top])
+      bands.uniforms.uBottom.value.copy(colors[next])
+      bands.uniforms.uEdge.value = edge * scale
+      bands.uniforms.uHeight.value = buffer.y
+
+      // the nav takes the colour of the section just under its bottom edge
+      const nav = document.querySelector<HTMLElement>('.nav')
+      if (nav) {
+        const line = nav.getBoundingClientRect().bottom
+        let under = n - 1
+        for (let i = 0; i < n; i++) {
+          if (found[i].el.getBoundingClientRect().bottom > line) {
+            under = i
+            break
+          }
+        }
+        const tone = STATIONS[found[under].name].bg
+        if (tone !== navTone.current) {
+          navTone.current = tone
+          nav.style.setProperty('--world-bg', tone)
+          nav.classList.toggle('is-dark', colors[under].getHSL(hsl, THREE.SRGBColorSpace).l < 0.4)
+        }
+      }
     }
 
     // the lights travel with the camera so every station is lit the same way
@@ -179,6 +245,9 @@ function Rig({ found, reduced }: { found: Found[]; reduced: boolean }) {
 
   return (
     <>
+      <mesh material={bands} renderOrder={-1000} frustumCulled={false}>
+        <planeGeometry args={[2, 2]} />
+      </mesh>
       <ambientLight intensity={0.9} />
       <directionalLight ref={key} intensity={1.6} />
       <directionalLight ref={fill} intensity={0.6} />
@@ -190,11 +259,27 @@ function Rig({ found, reduced }: { found: Found[]; reduced: boolean }) {
 function Stations({ found }: { found: Found[] }) {
   const [masks, setMasks] = useState({ mounted: 1, near: 1 })
   const ref = useRef(masks)
+  const frame = useFrameSize()
+  const lifts = useRef<(THREE.Group | null)[]>([])
+  const slots = useMemo(() => found.map((f) => f.el.querySelector<HTMLElement>('.stage__art')), [found])
   useEffect(() => {
     ref.current = { mounted: 1, near: 1 }
     setMasks(ref.current)
   }, [found])
   useFrame(() => {
+    // on tall screens a scene sits in its section's .stage__art slot and scrolls with the page
+    const vh = window.innerHeight
+    slots.forEach((slot, i) => {
+      const g = lifts.current[i]
+      if (!g) return
+      let y = 0
+      if (frame.portrait && slot) {
+        const r = slot.getBoundingClientRect()
+        if (r.height > 0) y = (0.5 - (r.top + r.height / 2) / vh) * 2 * frame.hh
+      }
+      g.position.y = y
+    })
+
     let near = 0
     let mounted = ref.current.mounted
     for (let i = 0; i < found.length; i++) {
@@ -215,9 +300,15 @@ function Stations({ found }: { found: Found[] }) {
         const near = !!(masks.near & (1 << i))
         return (
           <group key={`${f.name}-${i}`} position={stationPos(i)} visible={near}>
-            <Suspense fallback={null}>
-              <C index={i} near={near} />
-            </Suspense>
+            <group
+              ref={(g) => {
+                lifts.current[i] = g
+              }}
+            >
+              <Suspense fallback={null}>
+                <C index={i} near={near} />
+              </Suspense>
+            </group>
           </group>
         )
       })}

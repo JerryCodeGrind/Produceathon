@@ -270,40 +270,76 @@ body.is-pointing {
   cursor: pointer;
 }
 
-/* a full-height section with its scene on the right (or low down on phones) */
+/* A full-height section. Its words stay in the left column and its scene
+   sits on the right, so the two never overlap. On tall screens the scene
+   gets its own slot in the page instead (.stage__art) and scrolls with it. */
 .stage {
   min-height: 100svh;
 }
 .stage__col {
-  width: min(100%, 540px, 46vw);
+  width: min(100%, 520px, 44vw);
 }
-.stage__col--wide {
-  width: min(100%, 620px, 50vw);
+.stage__art {
+  display: none;
 }
 .stage__hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 28px;
+  margin-top: 40px;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--ink-3);
 }
-.stage__hint::before {
-  content: '';
-  width: 18px;
-  height: 1px;
-  background: currentColor;
-}
 
-/* frosted glass over the 3D scene */
-.glass {
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
-  backdrop-filter: blur(18px) saturate(1.15);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+/* the house style: a big headline, then short notes */
+.notes {
+  list-style: none;
+  margin: 40px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.notes li {
+  position: relative;
+  padding-left: 30px;
+  font-size: clamp(19px, 1.55vw, 22px);
+  line-height: 1.38;
+  letter-spacing: -0.018em;
+}
+.notes li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.68em;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+/* the quieter second half of a note */
+.notes .quiet,
+.quiet {
+  color: var(--ink-3);
+}
+.subhead {
+  margin-top: 64px;
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.subhead + .notes {
+  margin-top: 20px;
+}
+/* a plain text link with a violet underline */
+.text-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.text-link:hover {
+  color: var(--accent);
 }
 
 /* the dark dimension (the listening room) */
@@ -324,31 +360,26 @@ body.is-pointing {
 }
 
 @media (max-aspect-ratio: 9/10) {
-  .stage__col,
-  .stage__col--wide {
+  .stage__col {
     width: 100%;
   }
-  /* on tall screens the scene sits low; leave it room below the text */
-  .stage {
-    padding-bottom: max(46svh, 260px);
-  }
-  /* text scrolls over the scene here, so give it a soft halo */
-  .stage__col > p,
-  .stage__col > h2,
-  .stage__col > h1 {
-    text-shadow:
-      0 0 14px var(--bg),
-      0 0 3px var(--bg);
+  /* the scene's own slot, right under the headline */
+  .stage__art {
+    display: block;
+    height: 40svh;
+    margin: 12px 0 -8px;
+    /* side swipes go to the scene, up and down still scrolls */
+    touch-action: pan-y;
   }
 }
 
 /* ── scroll reveal ───────────────────────────────────── */
 .reveal {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(10px);
   transition:
-    opacity 0.9s var(--ease-out),
-    transform 0.9s var(--ease-out);
+    opacity 0.6s var(--ease-out),
+    transform 0.6s var(--ease-out);
   transition-delay: var(--delay, 0s);
 }
 .reveal.is-in {
@@ -402,47 +433,9 @@ body.is-pointing {
    Lives here rather than in its own file: Next preloads the not-found
    page's CSS on every route, and it's tiny. */
 .nf {
-  min-height: 100vh;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 22px;
-  padding: 140px var(--page-pad) 80px;
-  text-align: center;
 }
-.nf__disc {
-  width: 160px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 0;
-  padding: 0;
-  margin-bottom: 18px;
-  background:
-    radial-gradient(circle, var(--accent) 0 17%, transparent 17.5%),
-    repeating-radial-gradient(circle, #1a1a1a 0 2px, #222 2px 4px);
-  box-shadow: var(--shadow-soft);
-  animation: skip 1.6s steps(1) infinite;
-}
-.nf__disc span {
-  display: none;
-}
-.nf h1 {
-  font-size: clamp(44px, 8vw, 96px);
-}
-.nf p {
-  color: var(--ink-2);
-  max-width: 420px;
-}
-@keyframes skip {
-  0%,
-  60% {
-    transform: rotate(0deg);
-  }
-  70% {
-    transform: rotate(14deg);
-  }
-  80% {
-    transform: rotate(-6deg);
-  }
+.nf__home {
+  margin-top: 40px;
 }

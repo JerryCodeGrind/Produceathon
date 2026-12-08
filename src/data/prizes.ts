@@ -15,37 +15,37 @@ export const TRACKS: Prize[] = [
   {
     name: 'Song of the Weekend',
     icon: 'Trophy',
-    desc: 'The grand prize. The track the whole room is still humming on the way home.',
+    desc: 'The grand prize. The one everyone hums on the way home.',
     prize: 'Grand prize · TBA',
   },
   {
     name: 'The Flip',
     icon: 'Shuffle',
-    desc: 'Everyone gets the same mystery sample pack at kickoff. Turn it into something nobody saw coming.',
+    desc: 'Best use of the mystery sample pack.',
     prize: 'TBA',
   },
   {
     name: 'Toronto, Sampled',
     icon: 'MapPinned',
-    desc: 'Build your song out of sounds you record around the city: streetcar bells, subway chimes, Kensington on a Saturday.',
+    desc: 'A song built from sounds you record around the city.',
     prize: 'TBA',
   },
   {
     name: 'Strangers to Bandmates',
     icon: 'Users',
-    desc: 'Best song from a team that met at the kickoff mixer. Proof that the room is the instrument.',
+    desc: 'Best song from a team that met at kickoff.',
     prize: 'TBA',
   },
   {
     name: 'One Take',
     icon: 'CircleDot',
-    desc: 'Recorded live, start to finish, in a single pass. No comping, no quantize, no do-overs.',
+    desc: 'Recorded live in a single pass. No do-overs.',
     prize: 'TBA',
   },
   {
     name: 'Genre Roulette',
     icon: 'Dices',
-    desc: 'Spin the wheel at kickoff and commit to whatever it lands on. Shoegaze country? Polka trap? Go.',
+    desc: 'Spin a genre at kickoff and commit to it.',
     prize: 'TBA',
   },
 ]
