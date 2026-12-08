@@ -1,0 +1,291 @@
+.team {
+  padding: 150px 0 110px;
+  background:
+    radial-gradient(circle at 10% 5%, rgba(184, 242, 58, 0.35), transparent 35%),
+    radial-gradient(circle at 95% 30%, rgba(108, 198, 255, 0.3), transparent 35%),
+    var(--cream);
+}
+.team__hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: clamp(36px, 6vw, 90px);
+  align-items: center;
+}
+.team__record {
+  width: clamp(220px, 28vw, 380px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background:
+    conic-gradient(from 30deg, rgba(255, 255, 255, 0.12), transparent 12%, rgba(255, 255, 255, 0.1) 50%, transparent 62%),
+    repeating-radial-gradient(circle, #1b1630 0 2px, #2b2448 2px 4px);
+  border: 3px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  animation: spin 7s linear infinite;
+}
+.team__record.is-spinning {
+  animation-duration: 1.8s;
+}
+.team__label {
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--tomato), var(--bubble));
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--ink);
+}
+.team__label img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.team__label span {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(34px, 4vw, 56px);
+  color: var(--paper);
+}
+.team__hole {
+  position: absolute;
+  width: 4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+}
+
+.team__name {
+  font-size: clamp(52px, 8vw, 120px);
+  font-variation-settings: 'wdth' 82;
+  margin: 14px 0 12px;
+}
+.team__role {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--lime);
+  margin-bottom: 22px;
+}
+.team__bio {
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 18px;
+  color: var(--ink-2);
+  margin-bottom: 24px;
+}
+.team__bio p:last-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+.team__links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.team__block {
+  padding-top: 90px;
+}
+.team__h {
+  font-size: clamp(32px, 4vw, 52px);
+  margin-bottom: 26px;
+}
+.team__h .mono {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+.team__history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: var(--border);
+}
+.team__history li {
+  display: grid;
+  grid-template-columns: 90px 240px 1fr;
+  gap: 18px;
+  align-items: baseline;
+  padding: 18px 4px;
+  border-bottom: 1.5px solid var(--line);
+  transition:
+    background 0.2s,
+    padding 0.25s var(--ease-out);
+}
+.team__history li:hover {
+  background: var(--paper);
+  padding-left: 14px;
+}
+.team__tag {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tomato);
+}
+.team__history strong {
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.team__note {
+  color: var(--ink-2);
+}
+
+.team__songs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.team__song {
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.team__cover {
+  position: relative;
+  aspect-ratio: 1;
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background:
+    radial-gradient(circle at 75% 25%, var(--b), transparent 55%),
+    linear-gradient(135deg, var(--a), color-mix(in srgb, var(--a) 60%, var(--ink)));
+  overflow: hidden;
+  transition: transform 0.25s var(--ease-spring);
+}
+.team__song:hover .team__cover {
+  transform: rotate(-2deg) translateY(-4px);
+}
+.team__cover-title {
+  position: absolute;
+  left: 18px;
+  bottom: 14px;
+  right: 18px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(28px, 3vw, 44px);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--paper);
+  text-transform: uppercase;
+  mix-blend-mode: overlay;
+}
+.team__play {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  transition: transform 0.25s var(--ease-spring);
+}
+.team__song:hover .team__play {
+  transform: scale(1.15);
+}
+.team__song.is-soon .team__play {
+  opacity: 0.5;
+}
+.team__song-meta {
+  display: flex;
+  flex-direction: column;
+}
+.team__song-meta strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+.team__song-meta .mono {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.team__embed {
+  width: 100%;
+  height: 352px;
+  border: 0;
+  border-radius: 14px;
+}
+
+.team__crew-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 40px;
+  padding: 34px;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--grape);
+  color: var(--paper);
+  box-shadow: var(--shadow);
+}
+.team__crew-card .team__h {
+  margin-bottom: 12px;
+}
+.team__crew-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.team__crew-card li {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+}
+.team__crew-card li strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+.team__crew-card li span {
+  opacity: 0.85;
+  font-size: 15px;
+}
+.team__crew-btns {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 860px) {
+  .team__hero {
+    grid-template-columns: 1fr;
+  }
+  .team__record {
+    width: 200px;
+  }
+  .team__history li {
+    grid-template-columns: 70px 1fr;
+  }
+  .team__note {
+    grid-column: 2;
+  }
+  .team__songs {
+    grid-template-columns: 1fr 1fr;
+  }
+  .team__crew-card {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .team__songs {
+    grid-template-columns: 1fr;
+  }
+}

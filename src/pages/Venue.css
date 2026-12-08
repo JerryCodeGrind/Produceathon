@@ -1,0 +1,286 @@
+.venue {
+  padding-top: 140px;
+  background:
+    radial-gradient(circle at 85% 0%, rgba(255, 138, 216, 0.35), transparent 40%),
+    radial-gradient(circle at 0% 30%, rgba(255, 210, 63, 0.3), transparent 35%),
+    var(--cream);
+}
+.venue__title {
+  font-size: clamp(52px, 9vw, 140px);
+  font-variation-settings: 'wdth' 80;
+  margin: 18px 0 24px;
+}
+.venue__title em {
+  font-style: normal;
+  color: var(--grape);
+}
+.venue__meta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.venue__tbc {
+  background: var(--butter);
+}
+
+.venue__stage {
+  position: relative;
+  margin-top: 48px;
+  height: min(78vh, 760px);
+  min-height: 520px;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffb59a 0%, #ff9fc4 38%, #b9a2ff 75%, #6f58c9 100%);
+}
+.venue__canvas {
+  position: absolute !important;
+  inset: 0;
+}
+.venue__zones {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  z-index: 30;
+  pointer-events: none;
+}
+.venue__zone {
+  pointer-events: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition:
+    transform 0.2s var(--ease-spring),
+    background 0.2s;
+}
+.venue__zone .mono {
+  font-size: 11px;
+  opacity: 0.6;
+}
+.venue__zone:hover {
+  transform: translateY(-2px);
+}
+.venue__zone.is-on {
+  background: var(--c, var(--ink));
+  color: var(--ink);
+}
+.venue__zone:first-child.is-on {
+  color: var(--cream);
+}
+.venue__card {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 30;
+  width: min(360px, calc(100% - 32px));
+  padding: 20px;
+  background: var(--paper);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  animation: notesIn 0.4s var(--ease-out);
+  border-top: 10px solid var(--c);
+}
+.venue__card-kicker {
+  font-size: 11px;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.venue__card h3 {
+  font-size: 34px;
+  margin: 6px 0 10px;
+}
+.venue__card p {
+  color: var(--ink-2);
+  margin-bottom: 10px;
+}
+.venue__card ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 15px;
+}
+.venue__card li::marker {
+  content: '✦  ';
+  color: var(--c);
+}
+.venue__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(23, 18, 43, 0.75);
+  color: var(--cream);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.venue__disclaimer {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.8);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* pins: DOM buttons positioned every frame from the 3D scene */
+.venue__pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+.venue-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  will-change: transform;
+  transition: opacity 0.3s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  animation: pinBob 2.4s ease-in-out infinite;
+}
+.venue-pin:hover,
+.venue-pin.is-on {
+  scale: 1.12;
+  z-index: 1;
+}
+.venue-pin__num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+  border: 1.5px solid var(--ink);
+  font-size: 12px;
+}
+@keyframes pinBob {
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+.venue__info {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  padding-top: 70px;
+}
+.venue__info-card {
+  padding: 22px;
+}
+.venue__info-num {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.venue__info-card h3 {
+  font-size: 26px;
+  margin: 8px 0 10px;
+}
+.venue__info-card p {
+  color: var(--ink-2);
+  font-size: 15.5px;
+}
+.venue__map {
+  padding-top: 40px;
+  padding-bottom: 120px;
+}
+.venue__map-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 34px;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--lime);
+  box-shadow: var(--shadow);
+}
+.venue__map-kicker {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.venue__map-card h2 {
+  font-size: clamp(30px, 4vw, 52px);
+}
+.venue__map-btns {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1000px) {
+  .venue__info {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .venue__info {
+    grid-template-columns: 1fr;
+  }
+  .venue-pin__name {
+    display: none;
+  }
+  .venue-pin {
+    padding-right: 4px;
+  }
+  .venue__zones {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* bleed to the card edge so the row scrolls under the rounded corner */
+    left: 0;
+    right: 0;
+    padding: 0 16px 6px;
+  }
+  .venue__zones::-webkit-scrollbar {
+    display: none;
+  }
+  .venue__stage {
+    height: 600px;
+    min-height: 0;
+  }
+  .venue__card {
+    padding: 16px;
+  }
+  .venue__card h3 {
+    font-size: 26px;
+  }
+  .venue__card ul {
+    display: none;
+  }
+  .venue__disclaimer {
+    bottom: auto;
+    top: 66px;
+  }
+}
