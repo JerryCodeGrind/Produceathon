@@ -1,9 +1,9 @@
 /**
  * Studio palette shared by every 3D object: bone and stone plastics,
- * graphite and aluminium hardware, and one orange signal colour.
+ * graphite and aluminium hardware, and one violet signal colour.
  */
 export const C = {
-  accent: '#FF5A1F',
+  accent: '#6A4CFF',
   shell: '#E9E6DF',
   paper: '#F5F3EE',
   white: '#FAF9F6',

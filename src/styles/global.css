@@ -1,22 +1,22 @@
 /* ─────────────────────────────────────────────────────────────
    PRODUCEATHON: design tokens + base
    One theme: a warm, quiet studio. Off-white paper, near-black ink,
-   one orange signal colour, hairlines instead of outlines, and a
+   one violet signal colour, hairlines instead of outlines, and a
    serif italic for the playful moments.
    ───────────────────────────────────────────────────────────── */
 :root {
-  --bg: #f3f1ec;
-  --bg-2: #ebe8e1;
-  --surface: #fbfaf7;
+  --bg: #f4f3f0;
+  --bg-2: #eceae5;
+  --surface: #fbfbf9;
   --ink: #141414;
   --ink-2: #57534d;
   --ink-3: #8f8a82;
   --line: rgba(20, 20, 20, 0.1);
   --line-2: rgba(20, 20, 20, 0.2);
 
-  --accent: #ff5a1f;
-  --accent-2: #e94a12;
-  --accent-soft: rgba(255, 90, 31, 0.1);
+  --accent: #6a4cff;
+  --accent-2: #5737f2;
+  --accent-soft: rgba(106, 76, 255, 0.1);
 
   /* the "device" surfaces (jam room) */
   --dark: #151515;
@@ -244,6 +244,102 @@ p {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+}
+
+/* ── the 3D world ────────────────────────────────────
+   One fixed WebGL canvas sits behind every page. Each section with a
+   data-station attribute gets its own scene; the camera flies between
+   them as you scroll. Page content floats above it. */
+.world {
+  position: fixed !important;
+  inset: 0;
+  z-index: 0;
+}
+main,
+.footer {
+  position: relative;
+  z-index: 1;
+}
+body.is-grabbing,
+body.is-grabbing * {
+  cursor: grabbing !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.is-pointing {
+  cursor: pointer;
+}
+
+/* a full-height section with its scene on the right (or low down on phones) */
+.stage {
+  min-height: 100svh;
+}
+.stage__col {
+  width: min(100%, 540px, 46vw);
+}
+.stage__col--wide {
+  width: min(100%, 620px, 50vw);
+}
+.stage__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+.stage__hint::before {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* frosted glass over the 3D scene */
+.glass {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+/* the dark dimension (the listening room) */
+.section--dark {
+  --bg: #121117;
+  --surface: #1c1b23;
+  --ink: #f1eff8;
+  --ink-2: #b9b5c8;
+  --ink-3: #85819a;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-2: rgba(255, 255, 255, 0.22);
+  color: var(--ink);
+  /* until the 3D world is up, the section paints its own night */
+  background: var(--bg);
+}
+.has-world .section--dark {
+  background: transparent;
+}
+
+@media (max-aspect-ratio: 9/10) {
+  .stage__col,
+  .stage__col--wide {
+    width: 100%;
+  }
+  /* on tall screens the scene sits low; leave it room below the text */
+  .stage {
+    padding-bottom: max(46svh, 260px);
+  }
+  /* text scrolls over the scene here, so give it a soft halo */
+  .stage__col > p,
+  .stage__col > h2,
+  .stage__col > h1 {
+    text-shadow:
+      0 0 14px var(--bg),
+      0 0 3px var(--bg);
+  }
 }
 
 /* ── scroll reveal ───────────────────────────────────── */

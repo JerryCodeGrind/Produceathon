@@ -97,7 +97,7 @@ export function Record({ spin = true, labelColor }: { spin?: boolean; labelColor
 /** A record sliding out of its sleeve. Clicking it drops the needle (see Hero). */
 export default function Vinyl() {
   const sleeve = useCanvasTexture(1024, 1024, (ctx, w, h) => {
-    // a quiet, typographic sleeve: bone paper, one big orange disc
+    // a quiet, typographic sleeve: bone paper, one big violet disc
     ctx.fillStyle = C.paper
     ctx.fillRect(0, 0, w, h)
     ctx.fillStyle = C.accent

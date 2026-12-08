@@ -216,6 +216,17 @@
   margin-top: 22px;
 }
 
+@media (max-width: 1240px) {
+  .nav__link {
+    padding: 8px 10px;
+  }
+  .nowplaying__text {
+    display: none;
+  }
+  .nowplaying {
+    padding-right: 10px;
+  }
+}
 @media (max-width: 1020px) {
   .nav__bar {
     grid-template-columns: auto 1fr;

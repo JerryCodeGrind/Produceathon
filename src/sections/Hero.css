@@ -4,14 +4,7 @@
   min-height: 640px;
   max-height: 1100px;
   overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 45%, #f7f5f1 0%, var(--bg) 60%, #ece9e2 100%);
-  border-bottom: 1px solid var(--line);
-}
-
-.hero__canvas {
-  position: absolute;
-  inset: 0;
-  /* vertical swipes still scroll the page on touch screens */
+  /* the studio scene shows through; vertical swipes still scroll on touch screens */
   touch-action: pan-y;
 }
 
@@ -66,7 +59,7 @@
   line-height: 0.9;
   animation: heroIn 1.1s 0.2s var(--ease-out) both;
 }
-/* an orange full stop that pulses on the kick */
+/* a violet full stop that pulses on the kick */
 .hero__dot {
   display: inline-block;
   width: 0.15em;

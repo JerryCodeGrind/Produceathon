@@ -35,7 +35,7 @@ export const HISTORY = [
  * Optional `embed`: a Spotify embed URL like https://open.spotify.com/embed/track/<id>
  */
 export const SONGS: { title: string; meta: string; url: string; embed?: string; colors: [string, string] }[] = [
-  { title: 'Untitled Demo 01', meta: 'Single · 2026', url: '', colors: ['#FF5A1F', '#FF9A66'] }, // TODO
+  { title: 'Untitled Demo 01', meta: 'Single · 2026', url: '', colors: ['#6A4CFF', '#A996FF'] }, // TODO
   { title: 'Late Night Loop', meta: 'Beat tape · 2026', url: '', colors: ['#2B2B2E', '#57534D'] }, // TODO
   { title: 'King St Sketch', meta: 'Snippet · 2026', url: '', colors: ['#C9A47E', '#E9E6DF'] }, // TODO
 ]

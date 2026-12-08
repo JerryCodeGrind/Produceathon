@@ -1,179 +1,145 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
-import { LANES, TIMELINE, formatTime, type Clip, type Lane } from '../data/schedule'
-import { useJam } from '../store/jam'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { LANES, formatTime } from '../data/schedule'
+import { useWorld } from '../world/store'
 import './Schedule.css'
 
-const HOUR = 92 // px per hour
-const HOURS = TIMELINE.to - TIMELINE.from
+type Item = { id: string; name: string; desc: string; start: number; end: number; lane: string; color: string }
 
-/** Deterministic fake waveform so every clip looks like audio. */
-function waveform(seed: string, width: number) {
-  let h = 0
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0
-  const bars = Math.max(4, Math.floor(width / 5))
-  let d = ''
-  for (let i = 0; i < bars; i++) {
-    h = (h * 1103515245 + 12345) >>> 0
-    // rounded so the server and the browser produce the exact same path (no hydration mismatch)
-    const amp = Math.round((3 + (((h >>> 16) % 100) / 100) * 11 * (0.6 + 0.4 * Math.sin(i / 3))) * 10) / 10
-    d += `M${i * 5 + 2} ${(16 - amp).toFixed(1)}V${(16 + amp).toFixed(1)}`
-  }
-  return d
+const ITEMS: Item[] = LANES.flatMap((lane) =>
+  lane.clips.map((c, i) => ({ id: `${lane.id}-${i}`, ...c, lane: lane.name, color: lane.color })),
+).sort((a, b) => a.start - b.start || a.end - b.end)
+
+const DAYS = [
+  { id: 0, label: 'Saturday', short: 'Sat' },
+  { id: 1, label: 'Sunday', short: 'Sun' },
+]
+
+const clock = (h: number) => formatTime(h).slice(4)
+const duration = (h: number) => {
+  const m = Math.round(h * 60)
+  return m >= 120 ? `${Math.round(m / 30) / 2} h` : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`
 }
 
-function ClipView({ clip, lane, selected, onSelect }: { clip: Clip; lane: Lane; selected: boolean; onSelect: () => void }) {
-  const left = (clip.start - TIMELINE.from) * HOUR
-  const width = (clip.end - clip.start) * HOUR
-  const path = useMemo(() => waveform(clip.name + lane.id, width), [clip.name, lane.id, width])
-  return (
-    <button
-      className={`arr__clip ${selected ? 'is-selected' : ''}`}
-      style={{ left, width, ['--c' as string]: lane.color }}
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={onSelect}
-      title={`${clip.name} · ${formatTime(clip.start)}–${formatTime(clip.end)}`}
-    >
-      <span className="arr__clip-name">{clip.name}</span>
-      <svg className="arr__wave" width={width} height="32" aria-hidden>
-        <path d={path} />
-      </svg>
-    </button>
-  )
-}
-
-/** The schedule as a DAW arrangement: lanes are tracks, events are clips. */
+/**
+ * The run sheet as a plain agenda: one day at a time, one row per thing.
+ * The row in the middle of the screen (or under the mouse) lights up the 3D dial.
+ */
 export default function Schedule() {
-  const [t, setT] = useState(10.75)
-  const [selected, setSelected] = useState<{ lane: string; name: string } | null>(null)
-  const scroller = useRef<HTMLDivElement>(null)
-  const playing = useJam((s) => s.playing)
-  const bpm = useJam((s) => s.bpm)
+  const [day, setDay] = useState(0)
+  const [hovered, setHovered] = useState<string | null>(null)
+  const [centred, setCentred] = useState<string | null>(null)
+  const list = useRef<HTMLOListElement>(null)
+  const setFocus = useWorld((s) => s.setFocus)
+  const picked = useWorld((s) => s.picked)
+  const pick = useWorld((s) => s.pick)
 
-  // While the beat plays, the playhead rolls: 1 hour of event per bar.
+  const items = useMemo(() => ITEMS.filter((it) => Math.floor(it.start / 24) === day), [day])
+  const active = hovered ?? centred
+
+  // the row nearest the middle of the screen is the "current" one while you scroll
   useEffect(() => {
-    if (!playing) return
     let raf = 0
-    let last = performance.now()
-    const tick = (now: number) => {
-      const dt = (now - last) / 1000
-      last = now
-      setT((v) => {
-        const next = v + dt * (bpm / 60 / 4)
-        return next > TIMELINE.to ? TIMELINE.from : next
+    const measure = () => {
+      raf = 0
+      const ol = list.current
+      if (!ol) return
+      const box = ol.getBoundingClientRect()
+      const mid = window.innerHeight * 0.5
+      if (box.bottom < 0 || box.top > window.innerHeight) return
+      let best: string | null = null
+      let dist = Infinity
+      ol.querySelectorAll<HTMLElement>('[data-id]').forEach((row) => {
+        const r = row.getBoundingClientRect()
+        const d = Math.abs(r.top + r.height / 2 - mid)
+        if (d < dist) {
+          dist = d
+          best = row.dataset.id ?? null
+        }
       })
-      raf = requestAnimationFrame(tick)
+      setCentred(best)
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [playing, bpm])
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure)
+    }
+    measure()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [items])
 
-  // keep the playhead in view while it rolls
+  // tell the dial what to point at
   useEffect(() => {
-    if (!playing || !scroller.current) return
-    const el = scroller.current
-    const x = (t - TIMELINE.from) * HOUR
-    if (x < el.scrollLeft + 60 || x > el.scrollLeft + el.clientWidth - 220) {
-      el.scrollTo({ left: Math.max(0, x - 120), behavior: 'smooth' })
-    }
-  }, [t, playing])
+    const it = ITEMS.find((x) => x.id === active)
+    setFocus(it ? { start: it.start, end: it.end } : null)
+  }, [active, setFocus])
 
-  const scrub = (e: RPointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    setT(Math.min(TIMELINE.to, Math.max(TIMELINE.from, TIMELINE.from + x / HOUR)))
-    setSelected(null)
-  }
-
-  const nowPlaying = LANES.flatMap((lane) =>
-    lane.clips.filter((c) => t >= c.start && t < c.end).map((c) => ({ lane, clip: c })),
-  )
-  const focus = selected
-    ? LANES.flatMap((lane) => lane.clips.filter((c) => c.name === selected.name && lane.id === selected.lane).map((c) => ({ lane, clip: c })))
-    : nowPlaying
+  // someone clicked a time on the dial: jump to the closest thing on the agenda
+  useEffect(() => {
+    if (picked === null) return
+    // closest start time, with a small bonus for things that are on at that moment
+    const score = (x: Item) => Math.abs(x.start - picked) - (picked >= x.start && picked <= x.end ? 0.25 : 0)
+    const best = ITEMS.reduce((a, b) => (score(b) < score(a) ? b : a))
+    pick(null)
+    setDay(Math.floor(best.start / 24))
+    requestAnimationFrame(() =>
+      list.current?.querySelector(`[data-id="${best.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    )
+  }, [picked, pick])
 
   return (
-    <section id="schedule" className="schedule section">
+    <section id="schedule" className="schedule section stage" data-station="dial">
       <div className="wrap">
-        <span className="eyebrow reveal">02 · Schedule</span>
-        <h2 className="section-title reveal">
-          The <em>arrangement.</em>
-        </h2>
-        <p className="section-lede reveal">
-          The weekend, laid out like a session. Drag the playhead or click a clip. Press play and it rolls on its own.
-        </p>
-      </div>
+        <div className="stage__col stage__col--wide">
+          <span className="eyebrow reveal">02 · Schedule</span>
+          <h2 className="section-title reveal">
+            24 hours, <em>roughly.</em>
+          </h2>
+          <p className="section-lede reveal">
+            Doors Saturday morning, pens down Sunday morning, then the listening party. Everything in between is
+            optional except the making.
+          </p>
 
-      <div className="wrap">
-        <div className="arr reveal">
-          <div className="arr__body">
-            <div className="arr__heads">
-              <div className="arr__corner mono">{formatTime(t)}</div>
-              {LANES.map((lane) => (
-                <div key={lane.id} className="arr__head" style={{ ['--c' as string]: lane.color }}>
-                  <span className="arr__chip" />
-                  <span className="arr__lane-name">{lane.name}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="arr__scroll" ref={scroller}>
-              <div className="arr__canvas" style={{ width: HOURS * HOUR }} onPointerDown={scrub}>
-                <div
-                  className="arr__ruler mono"
-                  onPointerMove={(e) => e.buttons === 1 && scrub(e as RPointerEvent<HTMLDivElement>)}
-                >
-                  {Array.from({ length: HOURS + 1 }, (_, i) => {
-                    const h = TIMELINE.from + i
-                    const label = h % 24 === 0 ? 'SUN 00' : String(h % 24).padStart(2, '0')
-                    return (
-                      <span key={h} className={`arr__tick ${h % 24 === 0 ? 'is-day' : ''}`} style={{ left: i * HOUR }}>
-                        {label}
-                      </span>
-                    )
-                  })}
-                </div>
-                {LANES.map((lane) => (
-                  <div key={lane.id} className="arr__lane">
-                    {lane.clips.map((clip) => (
-                      <ClipView
-                        key={clip.name + clip.start}
-                        clip={clip}
-                        lane={lane}
-                        selected={selected?.name === clip.name && selected.lane === lane.id}
-                        onSelect={() => {
-                          setSelected({ lane: lane.id, name: clip.name })
-                          setT(clip.start)
-                        }}
-                      />
-                    ))}
-                  </div>
-                ))}
-                <div className="arr__playhead" style={{ left: (t - TIMELINE.from) * HOUR }}>
-                  <span />
-                </div>
-              </div>
-            </div>
+          <div className="agenda__days reveal" role="tablist" aria-label="Day">
+            {DAYS.map((d) => (
+              <button
+                key={d.id}
+                role="tab"
+                aria-selected={day === d.id}
+                className={`agenda__day ${day === d.id ? 'is-on' : ''}`}
+                onClick={() => setDay(d.id)}
+              >
+                {d.label}
+                <span className="mono">{ITEMS.filter((x) => Math.floor(x.start / 24) === d.id).length}</span>
+              </button>
+            ))}
           </div>
 
-          <div className="arr__inspector">
-            <div className="arr__inspector-time">
-              <span className="mono">{selected ? 'Selected' : 'Playhead'}</span>
-              <strong className="mono">{formatTime(focus[0]?.clip.start ?? t)}</strong>
-            </div>
-            <div className="arr__inspector-list">
-              {focus.length === 0 && <p className="arr__empty">Nothing scheduled. Probably a good time to finish that hook.</p>}
-              {focus.map(({ lane, clip }) => (
-                <div key={lane.id + clip.name} className="arr__info" style={{ ['--c' as string]: lane.color }}>
-                  <span className="arr__info-lane mono">{lane.name}</span>
-                  <strong>{clip.name}</strong>
-                  <span className="arr__info-time mono">
-                    {formatTime(clip.start)} → {formatTime(clip.end)}
-                  </span>
-                  <p>{clip.desc}</p>
+          <ol ref={list} className="agenda glass" onMouseLeave={() => setHovered(null)}>
+            {items.map((it) => (
+              <li
+                key={it.id}
+                data-id={it.id}
+                className={`agenda__row ${active === it.id ? 'is-active' : ''}`}
+                style={{ ['--c' as string]: it.color }}
+                onMouseEnter={() => setHovered(it.id)}
+              >
+                <time className="agenda__time mono" dateTime={`PT${Math.round(it.start * 60)}M`}>
+                  {clock(it.start)}
+                  <span>{duration(it.end - it.start)}</span>
+                </time>
+                <div className="agenda__body">
+                  <h3>{it.name}</h3>
+                  <p>{it.desc}</p>
                 </div>
-              ))}
-            </div>
-          </div>
+                <span className="agenda__tag mono">{it.lane}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="stage__hint mono">Click any hour on the dial to jump there</p>
         </div>
       </div>
     </section>

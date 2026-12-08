@@ -1,14 +1,10 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
 import { EVENT } from '../data/event'
 import { useJam } from '../store/jam'
 import { onTrigger } from '../audio/bus'
 import { audio } from '../audio'
 import './Hero.css'
-
-// WebGL and physics only exist in the browser, so skip this on the server
-const HeroScene = dynamic(() => import('./HeroScene'), { ssr: false })
 
 export default function Hero() {
   const playing = useJam((s) => s.playing)
@@ -27,10 +23,7 @@ export default function Hero() {
   )
 
   return (
-    <section className="hero">
-      <div className="hero__canvas">
-        <HeroScene />
-      </div>
+    <section className="hero" data-station="studio">
 
       <div className="hero__content wrap">
         <p className="hero__meta mono">
@@ -56,7 +49,7 @@ export default function Hero() {
         </div>
       </div>
 
-      <p className="hero__hint mono">Grab the gear and throw it</p>
+      <p className="hero__hint mono">Grab the gear and give it a gentle toss</p>
     </section>
   )
 }

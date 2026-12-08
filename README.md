@@ -24,24 +24,53 @@ Then open http://localhost:3000. Other scripts:
 | `npm start`         | Serve the production build (run `build` first)        |
 | `npm run typecheck` | TypeScript check without emitting                     |
 
-**Deploying:** import the repo on [Vercel](https://vercel.com/new) and click Deploy; there's nothing to configure. Every page is prerendered to static HTML, so any host that runs Next.js works too.
+**Deploying:** import the repo on [Vercel](https://vercel.com/new) and click Deploy. Set `APPLY_WEBHOOK_URL` first if you want to receive applications (see below). Any host that runs Next.js works too.
 
-## What's on the site
+## A 3D world behind the whole site
 
-| Where          | What it is                                                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hero**       | Studio gear floating in zero gravity. Grab it, throw it, knock pieces into each other; they bounce off and drift back home. Tap one to hear it; the vinyl starts the site-wide beat.         |
-| **The idea**   | The pitch as a short tracklist.                                                                                                                                                              |
-| **Schedule**   | The weekend as a DAW arrangement view. Drag the playhead, click a clip for details, or press play and watch it roll.                                                                         |
-| **Jam room**   | A working step sequencer. Drag sounds onto tracks, drop your own `.wav`, paint steps, mute/solo, change BPM and swing, share a link to your beat, or bounce it to an audio file.             |
-| **Categories** | The six prize categories.                                                                                                                                                                    |
-| **FAQ**        | The usual questions, as an accordion.                                                                                                                                                        |
-| **/venue**     | A 3D diorama of the floor at Shopify Toronto: main stage, producer pods, vocal booths, lounge, fuel bar. Tap a pin and the camera flies there.                                               |
-| **/team**      | Short one-pager: who's behind it, how they got here, songs.                                                                                                                                  |
-| **/apply**     | Build a "producer pass" on a physics lanyard you can fling around, download it, then continue to the real application form.                                                                 |
-| **404**        | Track not found.                                                                                                                                                                             |
+One WebGL canvas sits fixed behind every page (`src/world/World.tsx`). Each page section marked with a `data-station="…"` attribute gets its own little "dimension" in that world. As you scroll, the camera flies from one to the next along a curved path, through a violet portal ring, while the lens widens mid-flight and the backdrop colour shifts. Text sits in the left column and the scene sits on the right; on phones the scene sits low and the text scrolls over it.
 
-The beat started anywhere keeps playing across pages. The 3D scenes react to it: the speaker cone pumps, guitar strings vibrate on plucks, the people in the venue bob their heads, and the orange dot after the hero title pulses on the kick.
+| Section        | Station (`src/world/stations/`) | What you can do with it                                                                                           |
+| -------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Hero**       | `Studio`                         | Studio gear floating in zero gravity. Grab a piece (it lifts and lights up), steer it around and let go to give it a gentle glide. Tap one to hear it. |
+| **The idea**   | `Waves`                          | A field of equaliser bars rolling like the sea. They swell under the mouse, ripple where you click, and kick with the beat. |
+| **Schedule**   | `Dial`                           | A 24-hour clock. The violet arc follows the agenda row you're on; click any hour on the dial to jump the agenda there. |
+| **Listen**     | `Turntable`                      | A turntable in a dark room. Pick a record from the crate, tap the vinyl to play, grab it and drag to scratch.      |
+| **Prizes**     | `Awards`                         | Framed gold, platinum and violet records. Hover one to take it off the wall, click to spin it.                    |
+| **Venue**      | `VenueStation`                   | A diorama of the floor. Drag to turn it; click a pin (or a zone in the list) to fly in.                           |
+| **Team**       | `Portrait`                       | A polaroid that flips over when clicked, and a guitar you can strum.                                              |
+| **FAQ / 404**  | `Orbs`                           | Soft bubbles that scatter away from the mouse and float back.                                                     |
+| **/apply**     | `Needle`                         | A turntable whose tonearm moves across the record as you answer each question. It spins up when you send.         |
+
+Stations mount just before the camera reaches them and only the nearby ones are drawn, so the page stays light. With `prefers-reduced-motion` on, the flight is quicker and the lens warp and parallax are switched off.
+
+**Adding a station:** write a component that takes `{ index, near }` (do no per-frame work when `near` is false), register it in `STATIONS` in `World.tsx` with a backdrop colour, and put `data-station="yourname"` on a section. Build it as if the camera were 10 units in front of it; `useSide()` in `src/world/frame.ts` tells you where the right-hand spot is on this screen. Ignore clicks on page UI with `fromUi(e)`.
+
+## The pages
+
+- **Home (`/`)** has everything: hero, about, schedule, listen, prizes, venue, team and FAQ. The nav links jump to each section and highlight the one you're on.
+- **Apply (`/apply`)** is one question at a time: name, email, role, genres, experience, a link (optional) and a note (optional). Enter (or a number key on the multiple-choice questions) moves on. Afterwards you get a downloadable producer pass.
+- **404** is "Track not found".
+
+The beat keeps playing across pages, and the 3D scenes react to it: the speaker cone pumps, the equaliser field kicks, guitar strings vibrate, the people in the venue bob their heads, and the violet dot after the hero title pulses on the kick.
+
+## Receiving applications
+
+The form posts to `src/app/api/apply/route.ts`, which forwards each application as JSON to `APPLY_WEBHOOK_URL`. Point it at anything that accepts a JSON POST: a Zapier or Make webhook, n8n, a Google Apps Script web app that appends to a Sheet, or your own server.
+
+```bash
+APPLY_WEBHOOK_URL=https://hooks.zapier.com/hooks/catch/123/abc
+```
+
+Put that in `.env.local` for local testing, and in your host's environment settings (on Vercel: Project → Settings → Environment Variables) for production. Without it, applications are only printed to the terminal in development, and in production the form says applications aren't open yet, so nothing is lost silently.
+
+Each application looks like this:
+
+```json
+{ "name": "Sam Rivera", "email": "sam@example.com", "role": "Songwriter", "genres": ["Indie & Folk"], "level": 2, "link": "", "note": "", "submittedAt": "2027-01-12T18:04:11.000Z" }
+```
+
+`level` is an index into `LEVELS` in `src/data/apply.ts`, where the roles and genres also live. The server checks answers against those same lists.
 
 ## Fill in your details
 
@@ -49,48 +78,49 @@ All the copy lives in `src/data/`. Search the project for `TODO` to find every p
 
 | File                   | What to change                                                                                           |
 | ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/data/event.ts`    | **Dates** (`dateLabel` is what the site shows), `applyUrl` (your Google Form / Tally / Luma), contact email, socials, `venue.confirmed` |
-| `src/data/team.ts`     | Your name, role, bio, photo (drop it in `public/` and set `photo: '/me.jpg'`), links, history, songs    |
-| `src/data/schedule.ts` | The run sheet (hours are counted from midnight on day 1, so `33` = 9am day 2)                            |
-| `src/data/prizes.ts`   | Prize categories                                                                                         |
+| `src/data/event.ts`    | **Dates** (`dateLabel` is what the site shows), contact email, socials, `venue.confirmed`               |
+| `src/data/team.ts`     | Your name, role, bio, photo (drop it in `public/` and set `photo: '/me.jpg'`; it also goes on the 3D polaroid), links, history, songs |
+| `src/data/schedule.ts` | The run sheet (hours are counted from midnight on day 1, so `33` = 9am day 2). The agenda groups it by day. |
+| `src/data/prizes.ts`   | The six big prize tracks, the craft prizes and the genre prizes. Icons are [lucide](https://lucide.dev/icons) names; add new ones to `ICONS` in `src/sections/Prizes.tsx`. |
+| `src/data/apply.ts`    | The roles, genres and experience levels on the application                                               |
 | `src/data/faq.ts`      | FAQ answers                                                                                              |
 | `src/data/venue.ts`    | Zone descriptions and the getting-there / accessibility cards                                            |
 | `src/data/about.ts`    | The "The idea" tracklist pitch                                                                           |
+| `src/data/records.ts`  | Label colours of the records in the listening room                                                       |
 
-**Songs on the team page:** give a song a `url` to link it, or an `embed` (a Spotify / SoundCloud / YouTube embed URL) to show a player instead of the cover card.
+**Songs on the team section:** give a song a `url` to link it, or an `embed` (a Spotify / SoundCloud / YouTube embed URL) to show a player instead.
 
 ## The look
 
-One theme across every page: warm off-white paper, near-black ink, and a single orange accent. Headlines are set in **Geist**, with one word in **Instrument Serif** italic for a bit of personality; small labels use **Geist Mono**. The fonts are self-hosted through fontsource, so there are no requests to Google Fonts.
+Warm off-white paper, near-black ink and one **violet** signal colour (`#6A4CFF`). Headlines are set in **Geist**, with one word in **Instrument Serif** italic for a bit of personality; small labels use **Geist Mono**. The fonts are self-hosted through fontsource, so there are no requests to Google Fonts.
 
-All the colours, spacing and radii are CSS variables at the top of `src/styles/global.css`. Change `--accent` there (and `accent` in `src/three/instruments/palette.ts` for the 3D gear) to re-skin the whole site. The jam room is the one dark surface, styled like a piece of hardware sitting on the page.
+All the colours, spacing and radii are CSS variables at the top of `src/styles/global.css`. To re-skin the site, change `--accent` there, `VIOLET` in `src/world/frame.ts` and `accent` in `src/three/instruments/palette.ts`. Content that floats over a scene uses the `.glass` class (frosted panel); the listening room uses `.section--dark`, which flips the ink colours.
 
 ## The physics hero
 
-`src/sections/HeroScene.tsx` puts each instrument in a Rapier rigid body with gravity switched off.
+`src/world/stations/Studio.tsx` puts each instrument in a Rapier rigid body with gravity switched off.
 
-- **Springs, not keyframes:** every body is pulled back to its home spot by a soft spring and drifts a little while idle. Push one far enough and it settles somewhere new instead.
-- **Drag and throw:** pressing on an object grabs it and steers it toward the pointer, so it still collides with everything on the way. Let go mid-swipe and it keeps that velocity.
-- **Flick:** sweeping the cursor quickly across an object knocks it without clicking.
+- **Calm by default:** moving the mouse over an object only nudges it softly, with a cooldown, and a spring brings it home.
+- **Grab:** pressing on an object lifts it toward you, scales it up a touch and lights it with a violet glow. It follows the pointer on a soft spring and swings a little as you move.
+- **Let go:** it keeps a capped share of your hand's speed and glides on low damping, then settles wherever it stops. A tap (no drag) makes it hop and play its sound.
 - **Walls:** invisible walls at the edges of the screen keep everything in view, and they resize with the window.
 - **Sound:** once you've touched something, hard collisions play a soft hit.
-- **Mobile:** fewer objects, pushed above and below the text. Vertical swipes still scroll the page.
 - **Debug:** add `?physics-debug` to the URL to see the collision boxes.
 
-The physics and rendering pause when the hero scrolls out of view.
+The physics pauses once the camera has flown on to the next section.
 
 ## Why the instruments aren't GLB files
 
-The instruments (keyboard, guitar, synth, mic, headphones, speaker, cassette, vinyl) are built from three.js primitives in `src/three/instruments/`. That's on purpose:
+The instruments (keyboard, guitar, synth, mic, headphones, speaker, cassette, vinyl) and everything in the other stations are built from three.js primitives and canvas textures. That's on purpose:
 
-- **They're animatable part by part:** keys press, strings wobble, reels spin, the synth's screen shows a live spectrum. A single baked GLB can't do that without rigging.
-- **They're tiny:** no multi-MB downloads before the hero appears.
+- **They're animatable part by part:** keys press, strings wobble, reels spin, tonearms move.
+- **They're tiny:** no multi-MB downloads before the page appears.
 - **They match each other:** same satin material and palette (`src/three/materials.ts`, `palette.ts`).
 
 **Swapping in GLBs:**
 1. Grab a model (CC0 is easiest: [Poly Pizza](https://poly.pizza), [Quaternius](https://quaternius.com), or CC-BY from [Sketchfab](https://sketchfab.com), credited in the footer).
 2. Put it in `public/models/`.
-3. Load it with drei's `useGLTF` and add it to the `ITEMS` list in `src/sections/HeroScene.tsx`, with a collision box roughly its size:
+3. Load it with drei's `useGLTF` and add it to the `ITEMS` list in `src/world/stations/Studio.tsx`, with a collision box roughly its size:
 
 ```tsx
 import { useGLTF } from '@react-three/drei'
@@ -103,37 +133,35 @@ function Trumpet() {
 
 ## How the audio works
 
-- **`src/audio/engine.ts`:** a Tone.js engine with every voice synthesized (membrane kick, noise snare/hats, FM keys, pluck, mono lead, a "vox" formant synth). It's code-split and only loads on the first click, so it never blocks the page.
-- **`src/store/jam.ts`:** the sequencer state (zustand): tracks, steps, BPM, swing, presets, share-link encoding (`#beat=...`).
+- **`src/audio/engine.ts`:** a Tone.js engine with every voice synthesized (membrane kick, noise snare/hats, FM keys, pluck, mono lead, a "vox" formant synth, and a filtered-noise voice for scratching). It's code-split and only loads on the first click, so it never blocks the page.
+- **`src/store/jam.ts`:** the beat: tracks, steps, BPM, swing and the four presets that appear as records in the listening room.
 - **`src/audio/bus.ts`:** every note that plays is broadcast on a tiny event bus, synced to the audio clock. 3D objects subscribe through `usePulse()` (`src/three/usePulse.ts`) to bounce, glow or wobble on specific sounds.
-- **Custom samples:** dropped files are decoded locally and never uploaded anywhere. Clips are trimmed to 1.6 s.
 
 ## Project layout
 
 ```
 src/
-  app/          Next.js routes: layout.tsx (fonts, metadata, nav/footer), page.tsx (home),
-                venue/, team/, apply/ and not-found.tsx. Page titles live here.
-  views/        The page components those routes render (Home, Venue, Team, Apply, NotFound)
-  components/   Nav, Footer and SiteShell (the parts that stay between pages)
-  sections/     Home page sections (hero + physics scene, about, schedule, jam, prizes, faq)
-  sections/jam/ Sequencer UI: transport, sound browser, channel rack
-  three/        Shared 3D: MouseParallax, materials, LazyCanvas, hooks
+  app/              Next.js routes: layout.tsx (fonts, metadata), page.tsx (home), apply/,
+                    api/apply/route.ts (receives applications) and not-found.tsx
+  views/            The page components those routes render (Home, Apply, NotFound)
+  components/       Nav, Footer and SiteShell (the 3D world, nav and footer that stay between pages)
+  sections/         Home page sections (hero, about, schedule, listen, prizes, venue, team, faq)
+  world/            The 3D world: World.tsx (camera path, portals, lighting), store.ts, frame.ts
+  world/stations/   One scene per section
+  world/parts/      Pieces shared by stations: turntable deck, record, venue diorama
+  three/            Shared 3D helpers: materials, canvas textures, beat pulse
   three/instruments/  The procedural instruments and their palette
-  venue/        The venue diorama
-  apply/        Producer pass drawing + Rapier lanyard
-  audio/        Tone.js engine, sound list, trigger bus
-  store/        The jam sequencer store (zustand)
-  data/         All the copy: edit these
-  styles/       Theme tokens and utility classes
+  apply/            Producer pass drawing
+  audio/            Tone.js engine, sound list, trigger bus
+  store/            The beat store (zustand)
+  data/             All the copy: edit these
+  styles/           Theme tokens and utility classes
 ```
 
 ## Notes
 
-- **Performance:** each 3D canvas only mounts when it scrolls near the viewport, and pauses rendering when off-screen. With `prefers-reduced-motion` on, the hero parallax and the scroll reveals are switched off.
-- **Mouse parallax:** `src/three/MouseParallax.tsx` is your component, adapted. The mouse is kept in a ref instead of state so it doesn't re-render, damping is frame-rate independent, and it takes a `target` to orbit around.
 - **Physics warning:** the console warning "using deprecated parameters for the initialization function" comes from Rapier's WASM loader inside `@react-three/rapier`. It's harmless.
-- **Server rendering:** pages are prerendered to HTML at build time, so the text is there for search engines and link previews. The 3D scenes and audio only start in the browser.
-- **Console notices you can ignore:** "was preloaded using link preload but not used" is Next prefetching the pages linked in the nav so they open instantly.
+- **Server rendering:** pages are prerendered to HTML at build time, so the text is there for search engines and link previews. The 3D world and audio only start in the browser.
+- **Console notices you can ignore:** "was preloaded using link preload but not used" is Next prefetching linked pages so they open instantly; "THREE.Clock: This module has been deprecated" comes from inside React Three Fiber.
 - **`AGENTS.md`:** Next writes this note for AI coding tools on every `next dev`. It's safe to leave alone.
 - **React version:** React is pinned to `~19.3` because `@react-three/fiber` 9.8 declares a peer range below 19.4.

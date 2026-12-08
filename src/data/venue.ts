@@ -17,7 +17,7 @@ export const ZONES: Zone[] = [
   {
     id: 'stage',
     name: 'Main stage',
-    color: '#FF5A1F',
+    color: '#6A4CFF',
     pin: [2.6, 3.6, -3.6],
     view: [3.5, 4.2, 4.5, 2.6, 1.2, -3.4],
     blurb: 'Kickoff, workshops and the Sunday listening party all happen here.',

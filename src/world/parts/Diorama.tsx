@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
-import { CameraControls, ContactShadows, RoundedBox } from '@react-three/drei'
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { ContactShadows, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
-import { ZONES } from '../data/venue'
-import { usePulse } from '../three/usePulse'
-import { chrome, glow, matte, satin } from '../three/materials'
-import { useCanvasTexture } from '../three/useCanvasTexture'
-import { C } from '../three/instruments/palette'
-import Speaker from '../three/instruments/Speaker'
+import { usePulse } from '../../three/usePulse'
+import { chrome, glow, matte, satin } from '../../three/materials'
+import { useCanvasTexture } from '../../three/useCanvasTexture'
+import { C } from '../../three/instruments/palette'
+import Speaker from '../../three/instruments/Speaker'
 
 const W = 16
 const D = 11
@@ -60,9 +59,9 @@ function BrickWall() {
     ctx.font = '600 150px "Geist Variable", sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.shadowColor = '#ff5a1f'
+    ctx.shadowColor = '#6a4cff'
     ctx.shadowBlur = 30
-    ctx.fillStyle = '#ffe3d6'
+    ctx.fillStyle = '#e9e3ff'
     ctx.fillText('make noise', w / 2, h / 2 + 8)
   })
   bricks.wrapS = bricks.wrapT = THREE.RepeatWrapping
@@ -133,7 +132,7 @@ function Skyline() {
     }
     return out
   }, [])
-  const windowMat = useMemo(() => glow('#ffd2b0', 0.9), [])
+  const windowMat = useMemo(() => glow('#fff1dc', 0.9), [])
   return (
     <group>
       {buildings.map((b, i) => (
@@ -156,7 +155,7 @@ function Skyline() {
         <mesh position={[0, 8.2, 0]} material={matte('#ece9e2', 0.6)}>
           <sphereGeometry args={[0.55, 24, 16]} />
         </mesh>
-        <mesh position={[0, 8.2, 0]} rotation={[Math.PI / 2, 0, 0]} material={glow('#ff5a1f', 0.6)}>
+        <mesh position={[0, 8.2, 0]} rotation={[Math.PI / 2, 0, 0]} material={glow('#6a4cff', 0.6)}>
           <torusGeometry args={[0.56, 0.08, 8, 32]} />
         </mesh>
         <mesh position={[0, 9.3, 0]} material={matte('#ece9e2', 0.6)}>
@@ -165,12 +164,12 @@ function Skyline() {
         <mesh position={[0, 11.3, 0]} material={matte('#ece9e2', 0.6)}>
           <cylinderGeometry args={[0.03, 0.08, 3.6, 8]} />
         </mesh>
-        <mesh position={[0, 13.15, 0]} material={glow('#ff5a1f', 2)}>
+        <mesh position={[0, 13.15, 0]} material={glow('#6a4cff', 2)}>
           <sphereGeometry args={[0.07, 8, 8]} />
         </mesh>
       </group>
       {/* sun */}
-      <mesh position={[-5, 4.5, -18]} material={glow('#ffb08a', 1.2)}>
+      <mesh position={[-5, 4.5, -18]} material={glow('#efe6ff', 1.2)}>
         <circleGeometry args={[2.2, 48]} />
       </mesh>
     </group>
@@ -277,8 +276,8 @@ function Plant({ position, scale = 1 }: { position: [number, number, number]; sc
 function Stage() {
   const screen = useCanvasTexture(1024, 576, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h)
-    g.addColorStop(0, '#ff5a1f')
-    g.addColorStop(0.5, '#ff9a66')
+    g.addColorStop(0, '#6a4cff')
+    g.addColorStop(0.5, '#a996ff')
     g.addColorStop(1, '#2b2b2e')
     ctx.fillStyle = g
     ctx.fillRect(0, 0, w, h)
@@ -338,7 +337,7 @@ function Pods() {
 }
 
 function Booth({ position, on = true }: { position: [number, number, number]; on?: boolean }) {
-  const light = useMemo(() => glow('#ff5a1f', on ? 2 : 0.2), [on])
+  const light = useMemo(() => glow('#6a4cff', on ? 2 : 0.2), [on])
   return (
     <group position={position}>
       <RoundedBox args={[1.8, 2.6, 0.12]} radius={0.04} position={[0, 1.3, -0.9]} material={satin('#3a3a3e', { roughness: 0.7 })} />
@@ -425,54 +424,19 @@ function Fuel() {
   )
 }
 
-/* ── pins + camera ────────────────────────────────────────── */
+/* ── the whole floor ──────────────────────────────────────── */
 
-/** Projects each zone's pin into screen space and moves the DOM pins (rendered by the page). */
-function PinTracker({ els }: { els: RefObject<(HTMLElement | null)[]> }) {
-  const v = useMemo(() => new THREE.Vector3(), [])
-  useFrame(({ camera, size }) => {
-    ZONES.forEach((z, i) => {
-      const el = els.current?.[i]
-      if (!el) return
-      v.set(...z.pin).project(camera)
-      const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1
-      el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px) translate(-50%, -50%)`
-      el.style.opacity = visible ? '1' : '0'
-    })
-  })
-  return null
-}
+/** Footprint of the floor, in diorama units. */
+export const FLOOR = { W, D }
 
-const HOME_VIEW: [number, number, number, number, number, number] = [14.5, 13.5, 17.5, 0, -0.6, -0.2]
-
-export default function VenueScene({ active, pinEls }: { active: string | null; pinEls: RefObject<(HTMLElement | null)[]> }) {
-  const controls = useRef<CameraControls>(null)
-  // On tall/narrow screens the horizontal field of view shrinks, so pull the camera back.
-  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height))
-  const pullBack = Math.round(Math.min(2.1, Math.max(1, 1.3 / aspect)) * 20) / 20
-
-  useEffect(() => {
-    const c = controls.current
-    if (!c) return
-    const zone = ZONES.find((z) => z.id === active)
-    const [px, py, pz, tx, ty, tz] = zone?.view ?? HOME_VIEW
-    const k = zone ? 1 + (pullBack - 1) * 0.6 : pullBack
-    c.setLookAt(tx + (px - tx) * k, ty + (py - ty) * k, tz + (pz - tz) * k, tx, ty, tz, true)
-  }, [active, pullBack])
-
+/**
+ * A stylised model of the venue floor, centred on the origin with the floor at
+ * y = 0. Zone pins in data/venue.ts use the same units. Lighting comes from
+ * whatever scene it is placed in. `shadows` bakes a soft contact shadow once.
+ */
+export default function Diorama({ shadows = true }: { shadows?: boolean }) {
   return (
     <>
-      <hemisphereLight args={['#fff6ee', '#6b6862', 1.1]} />
-      <directionalLight position={[-6, 10, -8]} intensity={2.2} color="#ffd8bf" />
-      <directionalLight position={[8, 9, 10]} intensity={1.2} color="#fff6ea" />
-      <CameraControls
-        ref={controls}
-        minDistance={4}
-        maxDistance={60}
-        minPolarAngle={0.2}
-        maxPolarAngle={1.35}
-        smoothTime={0.6}
-      />
       <Skyline />
       <Floor />
       <BrickWall />
@@ -489,8 +453,9 @@ export default function VenueScene({ active, pinEls }: { active: string | null; 
       <Person position={[0.8, 0, 0.9]} color={C.accent} rot={-0.6} phase={2} />
       <Person position={[1.6, 0, -1.2]} color={C.sand} rot={2.6} phase={4} />
       <Person position={[2.2, 0, -1]} color={C.stone} rot={-2.2} phase={0.5} />
-      <ContactShadows position={[0, 0.02, 0]} scale={[W, D]} resolution={1024} opacity={0.45} blur={2.2} far={3} frames={1} color="#1a1a1a" />
-      <PinTracker els={pinEls} />
+      {shadows && (
+        <ContactShadows position={[0, 0.02, 0]} scale={[W, D]} resolution={1024} opacity={0.45} blur={2.2} far={3} frames={1} color="#1a1a1a" />
+      )}
     </>
   )
 }

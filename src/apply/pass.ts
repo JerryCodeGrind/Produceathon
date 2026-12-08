@@ -1,25 +1,25 @@
 import { EVENT } from '../data/event'
+import { LEVELS } from '../data/apply'
 
+/** What goes on the pass you can download after applying. */
 export type PassData = {
   name: string
   role: string
   genre: string
-  daw: string
-  level: number // 0..4
+  /** e.g. "Mar 4" */
+  applied: string
+  level: number // index into LEVELS
   color: string
 }
 
-export const ROLES = ['Producer', 'Vocalist', 'Rapper', 'Songwriter', 'Instrumentalist', 'DJ', 'Engineer', 'Just vibing']
-export const DAWS = ['Ableton Live', 'FL Studio', 'Logic Pro', 'GarageBand', 'BandLab', 'Pro Tools', 'Reaper', 'Voice memos + vibes']
-export const LEVELS = ['Never opened a DAW', 'Made a loop or two', 'Finished a few songs', 'Releasing music', 'Grammy-adjacent']
-export const PASS_COLORS = ['#FF5A1F', '#141414', '#F3F1EC', '#8C8F95', '#C9A47E']
+export const PASS_COLORS = ['#6A4CFF', '#141414', '#F3F1EC', '#8C8F95', '#C9A47E']
 
 export const PASS_W = 1024
 export const PASS_H = 1440
 
 const INK = '#141414'
 const CREAM = '#F3F1EC'
-const ACCENT = '#FF5A1F'
+const ACCENT = '#6A4CFF'
 
 function hash(s: string) {
   let h = 2166136261
@@ -166,7 +166,7 @@ export function drawPassFront(ctx: CanvasRenderingContext2D, d: PassData) {
     ctx.fillText(value, x, fy + 58)
   }
   field('GENRE', d.genre.trim() || 'Undefined', 64, 420)
-  field('DAW', d.daw, 540, 420)
+  field('APPLIED', d.applied, 540, 420)
 
   // level meter
   ctx.fillStyle = t.fg
@@ -174,8 +174,9 @@ export function drawPassFront(ctx: CanvasRenderingContext2D, d: PassData) {
   ctx.font = '500 26px "Geist Mono Variable", monospace'
   ctx.fillText(`LEVEL · ${LEVELS[d.level].toUpperCase()}`, 64, fy + 140)
   ctx.globalAlpha = 1
+  const lit = Math.round(((d.level + 1) / LEVELS.length) * 10)
   for (let i = 0; i < 10; i++) {
-    ctx.fillStyle = i < (d.level + 1) * 2 ? t.fg : t.faint
+    ctx.fillStyle = i < lit ? t.fg : t.faint
     roundRect(ctx, 64 + i * 88, fy + 162, 76, 26, 6)
     ctx.fill()
   }
@@ -184,7 +185,7 @@ export function drawPassFront(ctx: CanvasRenderingContext2D, d: PassData) {
   const by = H - 120
   ctx.fillStyle = t.fg
   let s = h
-  for (let i = 0; i < 64; i++) {
+  for (let i = 0; i < 56; i++) {
     s = (Math.imul(s, 1103515245) + 12345) >>> 0
     const amp = 8 + ((s >>> 16) % 50)
     ctx.fillRect(64 + i * 10, by - amp, 5, amp * 2)
@@ -193,33 +194,4 @@ export function drawPassFront(ctx: CanvasRenderingContext2D, d: PassData) {
   ctx.textAlign = 'right'
   ctx.fillText('ALL ACCESS · 24H', W - 64, by + 10)
   ctx.textAlign = 'left'
-}
-
-/** Back of the pass. */
-export function drawPassBack(ctx: CanvasRenderingContext2D, d: PassData) {
-  const W = PASS_W
-  const H = PASS_H
-  const t = tones(d.color)
-  ctx.fillStyle = t.deep
-  ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = t.back
-  ctx.font = '600 150px "Geist Variable", sans-serif'
-  ;['Make', 'some', 'noise.'].forEach((w, i) => ctx.fillText(w, 64, 360 + i * 150))
-  ctx.fillStyle = CREAM
-  ctx.font = '500 32px "Geist Mono Variable", monospace'
-  const rules = ['01  Headphones on.', '02  Make something new.', '03  Help each other out.', '04  You own what you make.', '05  Have fun. Seriously.']
-  rules.forEach((r, i) => ctx.fillText(r, 64, 860 + i * 62))
-  ctx.fillStyle = 'rgba(243,241,236,0.6)'
-  ctx.font = '500 28px "Geist Mono Variable", monospace'
-  ctx.fillText(EVENT.dateLabel.toUpperCase(), 64, H - 90)
-}
-
-/** The ribbon: repeating wordmark. */
-export function drawRibbon(ctx: CanvasRenderingContext2D, w: number, h: number, color: string) {
-  ctx.fillStyle = tones(color).deep
-  ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = tones(color).back
-  ctx.font = '600 60px "Geist Variable", sans-serif'
-  ctx.textBaseline = 'middle'
-  ctx.fillText('produceathon  ·', 24, h / 2 + 4)
 }

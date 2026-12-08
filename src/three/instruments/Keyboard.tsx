@@ -18,7 +18,7 @@ export default function Keyboard() {
   const blackKeys = useRef<(THREE.Mesh | null)[]>([])
   const pressed = useRef<number[]>([])
   const lastHits = useRef(0)
-  // pads are quiet grey until a chord lights them orange
+  // pads are quiet grey until a chord lights them violet
   const padMats = useMemo(
     () =>
       Array.from(

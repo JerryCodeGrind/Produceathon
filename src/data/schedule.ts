@@ -12,7 +12,7 @@ export const LANES: Lane[] = [
   {
     id: 'main',
     name: 'Main stage',
-    color: '#FF5A1F',
+    color: '#6A4CFF',
     clips: [
       { name: 'Doors + check-in', start: 9.5, end: 10.5, desc: 'Grab your pass, a lanyard and a seat near an outlet.' },
       { name: 'Kickoff', start: 10.5, end: 11.5, desc: 'Welcome, rules (there are like four), and the theme reveal.' },

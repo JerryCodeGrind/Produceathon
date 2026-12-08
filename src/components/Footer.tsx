@@ -21,9 +21,12 @@ export default function Footer() {
           <div>
             <p className="footer__h mono">Pages</p>
             <Link href="/#about">About</Link>
-            <Link href="/#jam">Jam room</Link>
-            <Link href="/venue">Venue</Link>
-            <Link href="/team">Team</Link>
+            <Link href="/#schedule">Schedule</Link>
+            <Link href="/#listen">Listen</Link>
+            <Link href="/#prizes">Prizes</Link>
+            <Link href="/#venue">Venue</Link>
+            <Link href="/#team">Team</Link>
+            <Link href="/#faq">FAQ</Link>
             <Link href="/apply">Apply</Link>
           </div>
           <div>

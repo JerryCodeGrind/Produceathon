@@ -27,6 +27,8 @@ class Engine {
   private stepCounter = 0
   private clickBar = 0
   private ready: Promise<void> | null = null
+  private scratchGain: Tone.Gain | null = null
+  private scratchFilter: Tone.Filter | null = null
 
   init() {
     if (!this.ready) this.ready = this.build()
@@ -53,6 +55,11 @@ class Engine {
     const delay = new Tone.FeedbackDelay({ delayTime: '8n.', feedback: 0.32, wet: 1 }).connect(this.master)
     this.delaySend = new Tone.Gain(0.22).connect(delay)
     this.drums = new Tone.Gain(1).connect(this.master)
+
+    // ── scratch: pink noise through a moving band-pass, opened by dragging the record
+    this.scratchGain = new Tone.Gain(0).connect(this.master)
+    this.scratchFilter = new Tone.Filter({ type: 'bandpass', frequency: 900, Q: 2.5 }).connect(this.scratchGain)
+    new Tone.Noise('pink').connect(this.scratchFilter).start()
 
     // ── drums ───────────────────────────────────────────────────
     const kick = new Tone.MembraneSynth({
@@ -306,6 +313,14 @@ class Engine {
     const blob = await recorder.stop()
     recorder.dispose()
     return blob
+  }
+
+  /** Record scratch. `speed` is how fast the record is being dragged (radians/second, signed); 0 is silence. */
+  scratch(speed: number) {
+    if (!this.scratchGain || !this.scratchFilter) return
+    const s = Math.min(1, Math.abs(speed) / 14)
+    this.scratchGain.gain.rampTo(s * 0.4, 0.025)
+    this.scratchFilter.frequency.rampTo(260 + s * (speed > 0 ? 2800 : 1900), 0.025)
   }
 
   /** dB per frequency bin (-Infinity..0). Empty before init. */

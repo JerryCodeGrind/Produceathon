@@ -8,10 +8,43 @@ import './Nav.css'
 const LINKS = [
   { to: '/#about', label: 'About' },
   { to: '/#schedule', label: 'Schedule' },
-  { to: '/#jam', label: 'Jam' },
-  { to: '/venue', label: 'Venue' },
-  { to: '/team', label: 'Team' },
+  { to: '/#listen', label: 'Listen' },
+  { to: '/#prizes', label: 'Prizes' },
+  { to: '/#venue', label: 'Venue' },
+  { to: '/#team', label: 'Team' },
+  { to: '/#faq', label: 'FAQ' },
 ]
+
+/** On the home page, the id of the section currently on screen. */
+function useCurrentSection(enabled: boolean) {
+  const [current, setCurrent] = useState<string | null>(null)
+  useEffect(() => {
+    if (!enabled) {
+      setCurrent(null)
+      return
+    }
+    let raf = 0
+    const measure = () => {
+      raf = 0
+      let id: string | null = null
+      for (const l of LINKS) {
+        const el = document.getElementById(l.to.slice(2))
+        if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) id = el.id
+      }
+      setCurrent(id)
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure)
+    }
+    measure()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [enabled])
+  return current
+}
 
 export function NowPlaying() {
   const playing = useJam((s) => s.playing)
@@ -35,7 +68,7 @@ export function NowPlaying() {
           </svg>
         )}
       </button>
-      <Link href="/#jam" className="nowplaying__meta" title="Edit this beat in the Jam Room">
+      <Link href="/#listen" className="nowplaying__meta" title="Go to the listening room">
         <span className="nowplaying__eq" aria-hidden>
           <i />
           <i />
@@ -58,6 +91,7 @@ export default function Nav() {
   const [scrolled, setScrolled] = useState(false)
   const playing = useJam((s) => s.playing)
   const pathname = usePathname()
+  const current = useCurrentSection(pathname === '/')
 
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
@@ -77,7 +111,7 @@ export default function Nav() {
 
         <nav className="nav__links" aria-label="Main">
           {LINKS.map((l) => {
-            const active = !l.to.includes('#') && pathname === l.to
+            const active = current === l.to.slice(2)
             return (
               <Link
                 key={l.to}
@@ -115,7 +149,7 @@ export default function Nav() {
             <span className="mono">0{i + 1}</span> {l.label}
           </Link>
         ))}
-        <Link href="/apply" className="btn btn--primary" onClick={() => setOpen(false)}>
+        <Link href="/apply" className="btn btn--primary nav__sheet-cta" onClick={() => setOpen(false)}>
           Apply now <span className="arrow">→</span>
         </Link>
       </div>

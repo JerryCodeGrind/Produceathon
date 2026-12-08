@@ -4,10 +4,10 @@ import './Faq.css'
 
 export default function Faq() {
   return (
-    <section id="faq" className="faq section">
+    <section id="faq" className="faq section stage" data-station="orbs">
       <div className="wrap faq__grid">
         <div className="faq__side">
-          <span className="eyebrow reveal">05 · FAQ</span>
+          <span className="eyebrow reveal">07 · FAQ</span>
           <h2 className="section-title reveal">
             Good <em>questions.</em>
           </h2>
@@ -15,7 +15,7 @@ export default function Faq() {
             Anything else? <a href={`mailto:${EVENT.contactEmail}`}>Email us</a> and a real person will answer.
           </p>
         </div>
-        <div className="faq__list">
+        <div className="faq__list glass">
           {FAQ.map((f, i) => (
             <details key={f.q} className="faq__item reveal" style={{ ['--delay' as string]: `${i * 0.04}s` }}>
               <summary>

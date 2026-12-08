@@ -5,7 +5,7 @@ import { audio } from '../audio'
 
 export default function NotFound() {
   return (
-    <div className="nf">
+    <div className="nf" data-station="orbs">
       <button className="nf__disc" onClick={() => audio.play('zap')} aria-label="Scratch the record">
         <span>404</span>
       </button>

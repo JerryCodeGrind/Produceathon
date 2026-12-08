@@ -1,22 +1,20 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { Environment, Lightformer } from '@react-three/drei'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { CuboidCollider, Physics, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import * as THREE from 'three'
-import MouseParallax from '../three/MouseParallax'
-import Keyboard from '../three/instruments/Keyboard'
-import Guitar from '../three/instruments/Guitar'
-import Synth from '../three/instruments/Synth'
-import Mic from '../three/instruments/Mic'
-import Headphones from '../three/instruments/Headphones'
-import Speaker from '../three/instruments/Speaker'
-import Cassette from '../three/instruments/Cassette'
-import Vinyl from '../three/instruments/Vinyl'
-import { onTrigger } from '../audio/bus'
-import type { SoundId } from '../audio/sounds'
-import { audio } from '../audio'
-import { useInView } from '../hooks/useInView'
-import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
+import Keyboard from '../../three/instruments/Keyboard'
+import Guitar from '../../three/instruments/Guitar'
+import Synth from '../../three/instruments/Synth'
+import Mic from '../../three/instruments/Mic'
+import Headphones from '../../three/instruments/Headphones'
+import Speaker from '../../three/instruments/Speaker'
+import Cassette from '../../three/instruments/Cassette'
+import Vinyl from '../../three/instruments/Vinyl'
+import { onTrigger } from '../../audio/bus'
+import type { SoundId } from '../../audio/sounds'
+import { audio } from '../../audio'
+import { CAM_DIST, fromUi, setGrabbing, useFrameSize, VIOLET_SOFT } from '../frame'
+import type { StationProps } from '../World'
 
 type V3 = [number, number, number]
 type Box = { half: V3; at?: V3 }
@@ -60,18 +58,23 @@ const ITEMS: Item[] = [
   { key: 'cassette', el: <Cassette />, at: [0.1, -0.8, -0.8], rot: [0.2, 0.55, 0.18], scale: 0.58, boxes: [{ half: [1.1, 0.7, 0.16] }], sound: 'snare', mobile: true },
 ]
 
-const CAM_Z = 10
 const Z_FRONT = 2.4
 const Z_BACK = -3.4
+/** how far toward you a grabbed object lifts */
+const LIFT = 1.3
 
-/** Shared between bodies: pointer velocity (for flicks) and whether sound is allowed yet. */
-type Shared = { pointerVel: THREE.Vector2; interacted: boolean; lastSound: number }
+/** Shared by all the bodies: pointer speed, sound permission, and which object is in focus. */
+type Shared = {
+  pointerVel: THREE.Vector2
+  interacted: boolean
+  lastSound: number
+  focus: string | null
+  focusPos: THREE.Vector3
+  grabbing: boolean
+}
 
 /** Invisible walls at the edges of the screen (and front/back) so nothing drifts away. */
-function Walls() {
-  const { viewport } = useThree()
-  const hw = viewport.width / 2
-  const hh = viewport.height / 2
+function Walls({ hw, hh }: { hw: number; hh: number }) {
   const T = 2
   const zMid = (Z_FRONT + Z_BACK) / 2
   const zHalf = (Z_FRONT - Z_BACK) / 2 + T
@@ -95,7 +98,22 @@ const qDiff = new THREE.Quaternion()
 const qIdle = new THREE.Quaternion()
 const eIdle = new THREE.Euler()
 
-type Drag = { offset: THREE.Vector3; z: number; x0: number; y0: number; t0: number }
+type Drag = {
+  offset: THREE.Vector3
+  /** depth it floats at while held (lifted toward the camera) */
+  z: number
+  /** depth it came from, which it drifts back to after the throw */
+  z0: number
+  x0: number
+  y0: number
+  t0: number
+  /** smoothed velocity of the pointer target, used for the throw */
+  vel: THREE.Vector3
+  last: THREE.Vector3 | null
+}
+
+const GLIDE_DAMPING = 0.28
+const REST_DAMPING = 0.9
 
 function Floater({
   item,
@@ -103,20 +121,22 @@ function Floater({
   scale,
   index,
   shared,
+  near,
 }: {
   item: Item
   home: V3
   scale: number
   index: number
   shared: Shared
+  near: boolean
 }) {
   const rb = useRef<RapierRigidBody>(null)
   const visual = useRef<THREE.Group>(null)
   const drag = useRef<Drag | null>(null)
   const home = useRef(new THREE.Vector3(...homeProp))
-  const settling = useRef(false)
-  const lastFlick = useRef(0)
-  const hover = useRef(0)
+  const settling = useRef(0) // timestamp of the throw, 0 when not settling
+  const lastNudge = useRef(0)
+  const grow = useRef(0)
   const [hovered, setHovered] = useState(false)
   const { camera } = useThree()
   const homeQuat = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(...item.rot)), [item.rot])
@@ -127,20 +147,40 @@ function Floater({
     if (!moved.current) home.current.set(...homeProp)
   }, [homeProp])
 
+  const release = (throwIt: boolean) => {
+    const d = drag.current
+    const b = rb.current
+    drag.current = null
+    shared.grabbing = false
+    setGrabbing(false)
+    if (!d || !b) return
+    if (throwIt) {
+      // keep the hand's motion, but cap it so things glide rather than fly
+      const v = d.vel.clone().multiplyScalar(0.85)
+      const sp = Math.hypot(v.x, v.y)
+      if (sp > 11) v.multiplyScalar(11 / sp)
+      const p = b.translation()
+      b.setLinearDamping(GLIDE_DAMPING)
+      b.setLinvel({ x: v.x, y: v.y, z: (d.z0 - p.z) * 1.2 }, true)
+      const m = b.mass()
+      b.applyTorqueImpulse({ x: -v.y * 0.012 * m, y: v.x * 0.012 * m, z: -v.x * 0.02 * m }, true)
+      home.current.z = d.z0
+      settling.current = performance.now()
+    } else {
+      home.current.z = d.z0
+    }
+  }
+
   // if the pointer is released somewhere we don't hear about, still let go
   useEffect(() => {
-    const end = () => {
-      if (!drag.current) return
-      drag.current = null
-      settling.current = true
-      document.body.style.cursor = ''
-    }
+    const end = () => drag.current && release(true)
     window.addEventListener('pointerup', end)
     window.addEventListener('pointercancel', end)
     return () => {
       window.removeEventListener('pointerup', end)
       window.removeEventListener('pointercancel', end)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // cast soft shadows onto the backdrop
@@ -152,55 +192,83 @@ function Floater({
     })
   }, [])
 
-  // a small nudge whenever this instrument's own sound plays (the beat makes things jiggle)
+  // a small hop whenever this instrument's own sound plays (the beat makes things jiggle)
   useEffect(() => {
     if (!item.sound) return
     return onTrigger((id, velocity) => {
       const b = rb.current
       if (!b || drag.current || id !== item.sound) return
       const m = b.mass()
-      b.applyImpulse({ x: (Math.random() - 0.5) * 0.4 * m, y: (0.25 + velocity * 0.35) * m, z: 0 }, true)
-      b.applyTorqueImpulse({ x: 0, y: 0, z: (Math.random() - 0.5) * 0.06 * m }, true)
+      b.applyImpulse({ x: (Math.random() - 0.5) * 0.3 * m, y: (0.2 + velocity * 0.25) * m, z: 0 }, true)
+      b.applyTorqueImpulse({ x: 0, y: 0, z: (Math.random() - 0.5) * 0.04 * m }, true)
     })
   }, [item.sound])
 
   useFrame((state, rawDt) => {
     const b = rb.current
-    if (!b) return
+    if (!b || !near) return
     const dt = Math.min(rawDt, 1 / 30)
     const p = b.translation()
     const v = b.linvel()
+    const d = drag.current
 
-    // hover grow, on the visual only (the collider stays the same size)
-    hover.current += ((hovered || drag.current ? 1 : 0) - hover.current) * Math.min(1, dt * 12)
-    visual.current?.scale.setScalar(scale * (1 + hover.current * 0.06))
+    // grow a little on hover, more while held (the visual only; the collider stays put)
+    const want = d ? 1 : hovered ? 0.4 : 0
+    grow.current += (want - grow.current) * Math.min(1, dt * 10)
+    visual.current?.scale.setScalar(scale * (1 + grow.current * 0.14))
+    if (d || hovered) {
+      shared.focus = item.key
+      shared.focusPos.set(p.x, p.y, p.z)
+    } else if (shared.focus === item.key) {
+      shared.focus = null
+    }
 
-    if (drag.current) {
-      // follow the pointer on a plane parallel to the screen
+    if (d) {
+      // the point under the pointer on a plane parallel to the screen
       tmp.set(state.pointer.x, state.pointer.y, 0.5).unproject(camera)
       dir.copy(tmp).sub(camera.position).normalize()
-      const t = (drag.current.z - camera.position.z) / dir.z
-      tmp.copy(camera.position).addScaledVector(dir, t).add(drag.current.offset)
-      const k = 14
-      let vx = (tmp.x - p.x) * k
-      let vy = (tmp.y - p.y) * k
-      const sp = Math.hypot(vx, vy)
-      if (sp > 28) {
-        vx *= 28 / sp
-        vy *= 28 / sp
+      const t = (d.z - camera.position.z) / dir.z
+      tmp.copy(camera.position).addScaledVector(dir, t).add(d.offset)
+
+      // remember how fast the hand is moving, smoothed, for the throw
+      if (d.last) {
+        const inv = 1 / Math.max(dt, 1 / 240)
+        d.vel.lerp(new THREE.Vector3((tmp.x - d.last.x) * inv, (tmp.y - d.last.y) * inv, 0), Math.min(1, dt * 14))
+        d.last.copy(tmp)
+      } else d.last = tmp.clone()
+
+      // follow on a soft spring, so it trails the hand a little
+      let tx = (tmp.x - p.x) * 7
+      let ty = (tmp.y - p.y) * 7
+      const sp = Math.hypot(tx, ty)
+      if (sp > 15) {
+        tx *= 15 / sp
+        ty *= 15 / sp
       }
-      b.setLinvel({ x: vx, y: vy, z: (drag.current.z - p.z) * 4 }, true)
+      const k = Math.min(1, dt * 10)
+      b.setLinvel({ x: v.x + (tx - v.x) * k, y: v.y + (ty - v.y) * k, z: (d.z - p.z) * 5 }, true)
+
+      // swing with the motion: lean into the direction it's being dragged
       const av = b.angvel()
-      b.setAngvel({ x: av.x * 0.92, y: av.y * 0.92, z: av.z * 0.92 }, true)
+      const ka = Math.min(1, dt * 6)
+      b.setAngvel(
+        {
+          x: av.x + (-d.vel.y * 0.08 - av.x) * ka,
+          y: av.y + (d.vel.x * 0.08 - av.y) * ka,
+          z: av.z + (-d.vel.x * 0.05 - av.z) * ka,
+        },
+        true,
+      )
       return
     }
 
     // after a throw, wherever it comes to rest becomes its new home
     const speed = Math.hypot(v.x, v.y, v.z)
-    if (settling.current && speed < 0.35) {
-      settling.current = false
+    if (settling.current && (speed < 0.3 || performance.now() - settling.current > 6000)) {
+      settling.current = 0
       moved.current = true
-      home.current.set(p.x, p.y, p.z)
+      home.current.set(p.x, p.y, home.current.z)
+      b.setLinearDamping(REST_DAMPING)
     }
 
     // gentle spring home, with a slow idle drift
@@ -208,13 +276,14 @@ function Floater({
     const hx = home.current.x + Math.sin(tt * 0.35) * 0.12
     const hy = home.current.y + Math.sin(tt * 0.52) * 0.16
     const hz = home.current.z
-    const kp = settling.current ? 0 : 2.4
-    const kd = settling.current ? 0 : 1.8
+    const kp = settling.current ? 0 : 1.6
+    const kd = settling.current ? 0 : 1.7
+    const kz = settling.current ? 0.8 : kp
     b.setLinvel(
       {
         x: v.x + ((hx - p.x) * kp - v.x * kd) * dt,
         y: v.y + ((hy - p.y) * kp - v.y * kd) * dt,
-        z: v.z + ((hz - p.z) * kp - v.z * kd) * dt,
+        z: v.z + ((hz - p.z) * kz - v.z * 1.7) * dt,
       },
       true,
     )
@@ -232,12 +301,12 @@ function Floater({
     const ay = s < 1e-4 ? 0 : qDiff.y / s
     const az = s < 1e-4 ? 0 : qDiff.z / s
     const av = b.angvel()
-    const blend = Math.min(1, dt * 2)
+    const blend = Math.min(1, dt * (settling.current ? 0.8 : 1.6))
     b.setAngvel(
       {
-        x: av.x + (ax * angle * 2 - av.x) * blend,
-        y: av.y + (ay * angle * 2 - av.y) * blend,
-        z: av.z + (az * angle * 2 - av.z) * blend,
+        x: av.x + (ax * angle * 1.6 - av.x) * blend,
+        y: av.y + (ay * angle * 1.6 - av.y) * blend,
+        z: av.z + (az * angle * 1.6 - av.z) * blend,
       },
       true,
     )
@@ -249,60 +318,65 @@ function Floater({
     const b = rb.current
     if (b) {
       const m = b.mass()
-      b.applyImpulse({ x: 0, y: 0.9 * m, z: 0.6 * m }, true)
-      b.applyTorqueImpulse({ x: 0.05 * m, y: (Math.random() - 0.5) * 0.1 * m, z: (Math.random() - 0.5) * 0.1 * m }, true)
+      b.applyImpulse({ x: 0, y: 0.6 * m, z: 0.3 * m }, true)
+      b.applyTorqueImpulse({ x: 0.03 * m, y: (Math.random() - 0.5) * 0.06 * m, z: (Math.random() - 0.5) * 0.06 * m }, true)
     }
   }
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
+    if (fromUi(e)) return
     e.stopPropagation()
+    // (the canvas listens passively, so text selection is blocked with the is-grabbing class instead)
     shared.interacted = true
+    shared.grabbing = true
     audio.preload()
     ;(e.target as unknown as Element).setPointerCapture?.(e.pointerId)
     const b = rb.current
     if (!b) return
     const p = b.translation()
+    const z = Math.min(Z_FRONT - 0.8, p.z + LIFT)
+    settling.current = 0
+    b.setLinearDamping(REST_DAMPING)
     drag.current = {
-      offset: new THREE.Vector3(p.x - e.point.x, p.y - e.point.y, 0),
-      z: p.z,
+      // grab point, projected onto the lifted plane
+      offset: new THREE.Vector3((p.x - e.point.x) * 0.6, (p.y - e.point.y) * 0.6, 0),
+      z,
+      z0: home.current.z,
       x0: e.nativeEvent.clientX,
       y0: e.nativeEvent.clientY,
       t0: performance.now(),
+      vel: new THREE.Vector3(),
+      last: null,
     }
-    document.body.style.cursor = 'grabbing'
+    setGrabbing(true)
   }
 
   const onUp = (e: ThreeEvent<PointerEvent>) => {
     const d = drag.current
     if (!d) return
     ;(e.target as unknown as Element).releasePointerCapture?.(e.pointerId)
-    drag.current = null
-    document.body.style.cursor = hovered ? 'grab' : ''
     const dist = Math.hypot(e.nativeEvent.clientX - d.x0, e.nativeEvent.clientY - d.y0)
-    if (dist < 6 && performance.now() - d.t0 < 350) {
-      play()
-    } else {
-      settling.current = true
-    }
+    const tap = dist < 6 && performance.now() - d.t0 < 300
+    release(!tap)
+    if (tap) play()
   }
 
-  // a quick swipe across an object knocks it in that direction
+  // sweeping the cursor past an object gives it a soft push; the spring brings it home
   const onMove = (e: ThreeEvent<PointerEvent>) => {
-    if (drag.current) return
+    if (drag.current || shared.grabbing) return
     const pv = shared.pointerVel
     const sp = pv.length()
     const now = performance.now()
-    if (sp < 2.2 || now - lastFlick.current < 300) return
+    if (sp < 1.6 || now - lastNudge.current < 550) return
     const b = rb.current
     if (!b) return
     e.stopPropagation()
-    lastFlick.current = now
+    lastNudge.current = now
     shared.interacted = true
-    settling.current = true
     const m = b.mass()
-    const f = Math.min(sp, 9) * 0.9 * m
+    const f = Math.min(sp, 6) * 0.06 * m
     b.applyImpulse({ x: (pv.x / sp) * f, y: (pv.y / sp) * f, z: 0 }, true)
-    b.applyTorqueImpulse({ x: (pv.y / sp) * 0.1 * m, y: 0, z: -(pv.x / sp) * 0.15 * m }, true)
+    b.applyTorqueImpulse({ x: (pv.y / sp) * 0.02 * m, y: 0, z: -(pv.x / sp) * 0.03 * m }, true)
   }
 
   // instruments that hit each other hard enough make a sound
@@ -313,20 +387,20 @@ function Floater({
     const o = other.rigidBody?.linvel() ?? { x: 0, y: 0, z: 0 }
     const rel = Math.hypot(a.x - o.x, a.y - o.y, a.z - o.z)
     const now = performance.now()
-    if (rel < 3.2 || now - shared.lastSound < 70) return
+    if (rel < 3 || now - shared.lastSound < 80) return
     shared.lastSound = now
-    audio.play(item.sound ?? 'rim', Math.min(0.85, 0.2 + rel / 14))
+    audio.play(item.sound ?? 'rim', Math.min(0.75, 0.2 + rel / 16))
   }
 
   return (
     <RigidBody
       ref={rb}
       colliders={false}
-      position={[homeProp[0], homeProp[1] - 0.8, homeProp[2]]}
+      position={[homeProp[0], homeProp[1] - 0.6, homeProp[2]]}
       rotation={item.rot}
-      linearDamping={0.6}
-      angularDamping={0.9}
-      restitution={0.75}
+      linearDamping={REST_DAMPING}
+      angularDamping={1.2}
+      restitution={0.6}
       friction={0.2}
       ccd
       onCollisionEnter={onHit}
@@ -346,6 +420,7 @@ function Floater({
         onPointerUp={onUp}
         onPointerMove={onMove}
         onPointerOver={(e) => {
+          if (fromUi(e)) return
           e.stopPropagation()
           setHovered(true)
           if (!drag.current) document.body.style.cursor = 'grab'
@@ -361,28 +436,39 @@ function Floater({
   )
 }
 
-function Scene({ shared }: { shared: Shared }) {
-  const { viewport, size } = useThree()
-  const portrait = size.width < size.height * 0.9
-  const hw = viewport.width / 2
-  const hh = viewport.height / 2
-  const s = portrait ? Math.min(viewport.width / 6.4, 0.8) : Math.min(viewport.width / 12, viewport.height / 6.6, 1.25)
+/** A soft violet light that follows whatever you're hovering or holding. */
+function Highlight({ shared }: { shared: Shared }) {
+  const light = useRef<THREE.PointLight>(null)
+  useFrame((_, dt) => {
+    const l = light.current
+    if (!l) return
+    const want = shared.focus ? (shared.grabbing ? 16 : 7) : 0
+    l.intensity += (want - l.intensity) * Math.min(1, dt * 8)
+    if (shared.focus) l.position.lerp(tmp.set(shared.focusPos.x, shared.focusPos.y + 0.6, shared.focusPos.z + 2.2), Math.min(1, dt * 14))
+  })
+  return <pointLight ref={light} color={VIOLET_SOFT} intensity={0} distance={7} decay={2} />
+}
+
+function Scene({ shared, near }: { shared: Shared; near: boolean }) {
+  const { hw, hh, portrait } = useFrameSize()
+  const s = portrait ? Math.min((hw * 2) / 6.4, 0.8) : Math.min((hw * 2) / 12, (hh * 2) / 6.6, 1.25)
   const items = portrait ? ITEMS.filter((it) => it.mobile) : ITEMS
 
-  // track pointer velocity (NDC units per second) for flicks
+  // track pointer velocity in world units per second, smoothed, for the soft pushes
   const last = useRef(new THREE.Vector2())
   useFrame((state, dt) => {
+    if (!near) return
     const p = state.pointer
     const vx = (p.x - last.current.x) / Math.max(dt, 1 / 120)
     const vy = (p.y - last.current.y) / Math.max(dt, 1 / 120)
-    shared.pointerVel.x += (vx * hw - shared.pointerVel.x) * 0.5
-    shared.pointerVel.y += (vy * hh - shared.pointerVel.y) * 0.5
+    shared.pointerVel.x += (vx * hw - shared.pointerVel.x) * 0.25
+    shared.pointerVel.y += (vy * hh - shared.pointerVel.y) * 0.25
     last.current.copy(p)
   })
 
   return (
     <>
-      <Walls />
+      <Walls hw={hw} hh={hh} />
       {items.map((item, i) => {
         let [fx, fy] = item.at
         const z = item.at[2]
@@ -392,78 +478,46 @@ function Scene({ shared }: { shared: Shared }) {
           fx *= 0.75
         }
         // perspective compensation so fx/fy stay in screen space at any depth
-        const k = (CAM_Z - z) / CAM_Z
+        const k = (CAM_DIST - z) / CAM_DIST
         const home: V3 = [fx * hw * k * 0.94, fy * hh * k * 0.9, z]
-        return <Floater key={item.key} item={item} home={home} scale={item.scale * s} index={i} shared={shared} />
+        return <Floater key={item.key} item={item} home={home} scale={item.scale * s} index={i} shared={shared} near={near} />
       })}
+      <Highlight shared={shared} />
     </>
   )
 }
 
-/** A transparent backdrop that only shows the shadows falling on it. */
-function ShadowCatcher() {
-  return (
-    <mesh position={[0, 0, Z_BACK - 0.6]} receiveShadow>
-      <planeGeometry args={[80, 50]} />
-      <shadowMaterial transparent opacity={0.1} />
-    </mesh>
-  )
-}
-
-export default function HeroScene() {
-  const reduced = usePrefersReducedMotion()
-  const [ref, inView] = useInView<HTMLDivElement>('0px')
-  // add ?physics-debug to the URL to see the collision boxes
+/** The hero: studio gear floating in zero gravity. Grab it, throw it, knock things over. */
+export default function Studio({ near }: StationProps) {
   const debug = useMemo(() => typeof window !== 'undefined' && window.location.search.includes('physics-debug'), [])
-  const shared = useMemo<Shared>(() => ({ pointerVel: new THREE.Vector2(), interacted: false, lastSound: 0 }), [])
-
+  const shared = useMemo<Shared>(
+    () => ({ pointerVel: new THREE.Vector2(), interacted: false, lastSound: 0, focus: null, focusPos: new THREE.Vector3(), grabbing: false }),
+    [],
+  )
   return (
-    <div ref={ref} style={{ position: 'absolute', inset: 0 }}>
-      <Canvas
-        shadows="variance"
-        camera={{ position: [0, 0, CAM_Z], fov: 35, near: 0.1, far: 60 }}
-        dpr={[1, 2]}
-        frameloop={inView ? 'always' : 'never'}
-        gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
-        onCreated={({ gl }) => {
-          // neutral tone mapping keeps the orange orange
-          gl.toneMapping = THREE.NeutralToneMapping
-        }}
-        onPointerMissed={() => (document.body.style.cursor = '')}
-      >
-        <ambientLight intensity={0.9} />
-        {/* key light: shapes the objects */}
-        <directionalLight position={[-5, 7, 10]} intensity={1.6} />
-        {/* shadows come from a spotlight beside the camera, so each one sits just behind its object */}
-        <spotLight
-          position={[0.7, 1.6, CAM_Z - 0.5]}
-          angle={0.62}
-          penumbra={1}
-          decay={0}
-          intensity={0.35}
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-          shadow-radius={10}
-          shadow-blurSamples={16}
-          shadow-bias={-0.0006}
-          shadow-camera-near={2}
-          shadow-camera-far={24}
-        />
-        <directionalLight position={[8, -2, 4]} intensity={0.6} />
-        <Suspense fallback={null}>
-          <Environment resolution={256} frames={1}>
-            <Lightformer form="rect" intensity={2.4} position={[0, 7, 2]} rotation-x={Math.PI / 2} scale={[14, 6, 1]} color="#ffffff" />
-            <Lightformer form="rect" intensity={1.6} position={[-8, 1, 4]} rotation-y={Math.PI / 2} scale={[8, 6, 1]} color="#fff4ea" />
-            <Lightformer form="rect" intensity={1.2} position={[8, 0, 3]} rotation-y={-Math.PI / 2} scale={[6, 6, 1]} color="#eef1ff" />
-            <Lightformer form="rect" intensity={0.6} position={[0, -6, 2]} rotation-x={-Math.PI / 2} scale={[14, 6, 1]} color="#f3f1ec" />
-          </Environment>
-          <Physics gravity={[0, 0, 0]} timeStep={1 / 60} interpolate paused={!inView} debug={debug}>
-            <Scene shared={shared} />
-          </Physics>
-        </Suspense>
-        <ShadowCatcher />
-        <MouseParallax strength={0.35} dampingFactor={0.05} isEnabled={!reduced} />
-      </Canvas>
-    </div>
+    <>
+      {/* shadows come from a spotlight beside the camera, so each one sits just behind its object */}
+      <spotLight
+        position={[0.7, 1.6, CAM_DIST - 0.5]}
+        angle={0.62}
+        penumbra={1}
+        decay={0}
+        intensity={0.35}
+        castShadow={near}
+        shadow-mapSize={[1024, 1024]}
+        shadow-radius={10}
+        shadow-blurSamples={16}
+        shadow-bias={-0.0006}
+        shadow-camera-near={2}
+        shadow-camera-far={24}
+      />
+      <Physics gravity={[0, 0, 0]} timeStep={1 / 60} interpolate paused={!near} debug={debug}>
+        <Scene shared={shared} near={near} />
+      </Physics>
+      <mesh position={[0, 0, Z_BACK - 0.6]} receiveShadow>
+        <planeGeometry args={[80, 50]} />
+        <shadowMaterial transparent opacity={0.1} />
+      </mesh>
+    </>
   )
 }

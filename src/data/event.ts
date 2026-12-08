@@ -23,8 +23,6 @@ export const EVENT = {
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=620+King+St+W+Toronto+ON',
   },
 
-  // TODO: point this at your real application form (Google Form, Tally, Luma…)
-  applyUrl: 'https://forms.gle/your-form-id',
   // TODO: real contact
   contactEmail: 'hello@example.com',
   instagram: 'https://instagram.com/',
