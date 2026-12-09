@@ -422,6 +422,26 @@ body.is-pointing {
   }
 }
 
+/* ── text drifting off ─────────────────────────────────
+   As a line of text reaches the nav it softens, blurs and lifts away
+   instead of being cut off by the bar. Uses `filter` and `translate` so it
+   never fights the reveal's `opacity` and `transform`. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stage__col :is(.eyebrow, .section-title, .subhead, h3, li, dt, dd, p):not(li *, dd *, p *) {
+      animation: drift-off linear both;
+      animation-timeline: view(block 72px 0px);
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+@keyframes drift-off {
+  to {
+    filter: blur(4px) opacity(0);
+    translate: 0 -10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -5,10 +5,14 @@ import { CAM_DIST } from './frame'
 /** How far apart the stations are along the flight path. */
 export const SPACING = 64
 
-/** Station 0 sits at the origin; the rest wind off into the distance. */
+/**
+ * Station 0 sits at the origin; the rest go straight ahead into the distance,
+ * gently rising and dipping. The path never swings sideways, so whatever you
+ * pass on the right stays on the right, clear of the text.
+ */
 export function stationPos(i: number) {
   if (i === 0) return new THREE.Vector3(0, 0, 0)
-  return new THREE.Vector3(Math.sin(i * 1.7) * 10, Math.cos(i * 1.1) * 4 - 1, -i * SPACING)
+  return new THREE.Vector3(0, Math.cos(i * 1.1) * 3 - 0.8, -i * SPACING)
 }
 
 /** The camera's path past every station, and the points it looks at on the way. */

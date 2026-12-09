@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation'
 import * as THREE from 'three'
 import { live } from './store'
 import { CAM_DIST, FOV, VIOLET, useFrameSize } from './frame'
-import { stationPos, usePath } from './path'
+import { SPACING, stationPos, usePath } from './path'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import Field from './Field'
 import Drifters from './Drifters'
@@ -141,7 +141,7 @@ function Rig({ found, reduced }: { found: Found[]; reduced: boolean }) {
       live.t = target
       snap.current = false
     } else {
-      live.t += (target - live.t) * (1 - Math.exp(-dt * (reduced ? 14 : 4)))
+      live.t += (target - live.t) * (1 - Math.exp(-dt * (reduced ? 14 : 3.2)))
     }
 
     const u = n > 1 ? live.t / (n - 1) : 0
@@ -167,7 +167,7 @@ function Rig({ found, reduced }: { found: Found[]; reduced: boolean }) {
     const frac = live.t - Math.floor(live.t)
     const warp = reduced ? 0 : Math.sin(Math.PI * frac) ** 2
     const cam = camera as THREE.PerspectiveCamera
-    const fov = FOV + warp * 12
+    const fov = FOV + warp * 7
     if (Math.abs(cam.fov - fov) > 0.01) {
       cam.fov = fov
       cam.updateProjectionMatrix()
@@ -266,15 +266,18 @@ function Stations({ found }: { found: Found[] }) {
         const r = slot.getBoundingClientRect()
         if (r.height > 0) y = (0.5 - (r.top + r.height / 2) / vh) * 2 * frame.hh
       }
-      // a scene shrinks away into its spot as you scroll past it, and grows in as you arrive
+      // as you scroll on, a scene travels along with you for a moment and folds away
+      // into its spot, so you never fly through it; the next one grows in as you arrive
       // (the hero's physics world stays as it is)
-      const d = Math.abs(live.t - i)
-      const k = frame.portrait || found[i].name === 'studio' ? 0 : THREE.MathUtils.smoothstep(d, 0.12, 0.85)
+      const d = live.t - i
+      const still = frame.portrait || found[i].name === 'studio'
+      const k = still ? 0 : d > 0 ? THREE.MathUtils.smoothstep(d, 0.04, 0.6) : THREE.MathUtils.smoothstep(-d, 0.12, 0.85)
       const sc = Math.max(0.001, 1 - k)
       const ax = frame.hw * 0.43
       g.scale.setScalar(sc)
       g.position.x = ax * (1 - sc)
-      g.position.y = y + (live.t > i ? 1 : -1) * k * 1.2
+      g.position.y = y + (d > 0 ? 1 : -1) * k * 1.2
+      g.position.z = still || d <= 0 ? 0 : -Math.min(d, 1) * SPACING * 0.9
     })
 
     let near = 0
@@ -313,28 +316,27 @@ function Stations({ found }: { found: Found[] }) {
   )
 }
 
-/** Specks of dust along the whole path, fine and a few bigger motes, so flying between dimensions feels like motion. */
+/** Fine specks of dust along the whole path, so flying between dimensions feels like motion. */
 function Dust({ count, reduced }: { count: number; reduced: boolean }) {
   const path = usePath(count)
-  const [fine, motes] = useMemo(() => {
-    const make = (N: number, spread: number) => {
-      const arr = new Float32Array(N * 3)
-      const p = new THREE.Vector3()
-      for (let k = 0; k < N; k++) {
-        if (path) path.cam.getPoint(Math.random(), p)
-        else p.set(0, 0, CAM_DIST)
-        const a = Math.random() * Math.PI * 2
-        const r = 2.5 + Math.random() * spread
-        arr[k * 3] = p.x + Math.cos(a) * r
-        arr[k * 3 + 1] = p.y + Math.sin(a) * r * 0.7
-        arr[k * 3 + 2] = p.z - CAM_DIST + (Math.random() - 0.5) * 26
-      }
-      const g = new THREE.BufferGeometry()
-      g.setAttribute('position', new THREE.BufferAttribute(arr, 3))
-      return g
+  const fine = useMemo(() => {
+    const N = 1600 + count * 400
+    const arr = new Float32Array(N * 3)
+    const p = new THREE.Vector3()
+    for (let k = 0; k < N; k++) {
+      if (path) path.cam.getPoint(Math.random(), p)
+      else p.set(0, 0, CAM_DIST)
+      const a = Math.random() * Math.PI * 2
+      const r = 2.5 + Math.random() * 15
+      arr[k * 3] = p.x + Math.cos(a) * r
+      arr[k * 3 + 1] = p.y + Math.sin(a) * r * 0.7
+      arr[k * 3 + 2] = p.z - CAM_DIST + (Math.random() - 0.5) * 26
     }
-    return [make(1800 + count * 450, 15), make(160 + count * 50, 12)]
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(arr, 3))
+    return g
   }, [path, count])
+  useEffect(() => () => fine.dispose(), [fine])
   const pts = useRef<THREE.Group>(null)
   useFrame((_, dt) => {
     if (!reduced && pts.current) pts.current.rotation.z += dt * 0.004
@@ -342,13 +344,102 @@ function Dust({ count, reduced }: { count: number; reduced: boolean }) {
   return (
     <group ref={pts}>
       <points geometry={fine}>
-        <pointsMaterial color={VIOLET} size={0.045} sizeAttenuation transparent opacity={0.5} depthWrite={false} />
-      </points>
-      <points geometry={motes}>
-        <pointsMaterial color="#A996FF" size={0.14} sizeAttenuation transparent opacity={0.35} depthWrite={false} />
+        <pointsMaterial color={VIOLET} size={0.04} sizeAttenuation transparent opacity={0.42} depthWrite={false} />
       </points>
     </group>
   )
+}
+
+const STREAK_VERTEX = /* glsl */ `
+  attribute float aEnd;
+  uniform float uStretch;
+  uniform float uAlpha;
+  varying float vAlpha;
+  void main() {
+    vec3 p = position;
+    // the tail trails back along the way you're flying
+    p.z -= aEnd * uStretch;
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    vec4 clip = projectionMatrix * mv;
+    gl_Position = clip;
+    float depth = -mv.z;
+    float ndcX = clip.x / clip.w;
+    // quiet over the text on the left, gone up close and far away
+    float side = mix(0.15, 1.0, smoothstep(-0.5, 0.15, ndcX));
+    float range = smoothstep(1.5, 5.0, depth) * (1.0 - smoothstep(24.0, 40.0, depth));
+    vAlpha = uAlpha * side * range * (1.0 - aEnd);
+  }
+`
+
+const STREAK_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  varying float vAlpha;
+  void main() {
+    gl_FragColor = vec4(uColor, vAlpha);
+    #include <colorspace_fragment>
+  }
+`
+
+/**
+ * Thin speed lines that only show while you're flying: each one is a speck
+ * stretched back along the path, longer the faster you scroll. At rest they
+ * shrink to nothing.
+ */
+function Streaks({ count, reduced }: { count: number; reduced: boolean }) {
+  const path = usePath(count)
+  const geometry = useMemo(() => {
+    const N = 260 + count * 70
+    const pos = new Float32Array(N * 6)
+    const end = new Float32Array(N * 2)
+    const p = new THREE.Vector3()
+    for (let k = 0; k < N; k++) {
+      if (path) path.cam.getPoint(Math.random(), p)
+      else p.set(0, 0, CAM_DIST)
+      const a = Math.random() * Math.PI * 2
+      const r = 3 + Math.random() * 11
+      const x = p.x + Math.cos(a) * r
+      const y = p.y + Math.sin(a) * r * 0.7
+      const z = p.z - CAM_DIST + (Math.random() - 0.5) * 26
+      pos.set([x, y, z, x, y, z], k * 6)
+      end[k * 2 + 1] = 1
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    g.setAttribute('aEnd', new THREE.BufferAttribute(end, 1))
+    return g
+  }, [path, count])
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: { uStretch: { value: 0 }, uAlpha: { value: 0 }, uColor: { value: new THREE.Color(VIOLET) } },
+        vertexShader: STREAK_VERTEX,
+        fragmentShader: STREAK_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+      }),
+    [],
+  )
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      material.dispose()
+    },
+    [geometry, material],
+  )
+  const last = useRef(live.t)
+  const speed = useRef(0)
+  useFrame((_, rawDt) => {
+    const dt = Math.max(1 / 240, Math.min(rawDt, 1 / 20))
+    const v = (live.t - last.current) / dt
+    last.current = live.t
+    // smoothed speed in stations per second (negative while scrolling back up)
+    speed.current += (v - speed.current) * (1 - Math.exp(-dt * 6))
+    const sp = reduced ? 0 : speed.current
+    const u = material.uniforms
+    u.uStretch.value = THREE.MathUtils.clamp(sp * SPACING * 0.05, -5, 5)
+    u.uAlpha.value = THREE.MathUtils.smoothstep(Math.abs(sp), 0.12, 1.2) * 0.45
+  })
+  return <lineSegments geometry={geometry} material={material} frustumCulled={false} />
 }
 
 export default function World() {
@@ -390,6 +481,7 @@ export default function World() {
       <Drifters count={found.length} />
       <Field found={found} dark={found.map((f) => (new THREE.Color(STATIONS[f.name].bg).getHSL(hsl).l < 0.2 ? 1 : 0))} reduced={reduced} />
       <Dust count={found.length} reduced={reduced} />
+      <Streaks count={found.length} reduced={reduced} />
     </Canvas>
   )
 }

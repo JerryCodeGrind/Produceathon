@@ -109,15 +109,17 @@ const VERTEX = /* glsl */ `
     m = m * m * (3.0 - 2.0 * m);
     vec3 a = shapePoint(uFrom, uCenterA, uTurnA);
     vec3 b = shapePoint(uTo, uCenterB, uTurnB);
-    vec3 p = mix(a, b, m);
     vec3 center = mix(uCenterA, uCenterB, m);
 
-    // in between shapes the points come apart into a swirl and stream past the camera
+    // in between shapes the points flow from one to the other along a soft arc
+    // that swings up and toward the camera, loosened by a gentle current
     float chaos = sin(3.14159 * m);
-    vec3 q = p * 0.16 + vec3(0.0, 0.0, uTime * 0.07);
+    vec3 q = mix(a, b, m) * 0.16 + vec3(0.0, 0.0, uTime * 0.07);
     vec3 n = vec3(snoise(q), snoise(q + vec3(19.1, 3.7, 0.0)), snoise(q + vec3(7.7, 0.0, 11.3)));
-    p += n * (0.1 + chaos * 3.4);
-    p.z += chaos * chaos * (0.3 + position.y) * 13.0;
+    vec3 arc = mix(a, b, 0.5) + vec3(0.0, 1.0, 3.2) * (0.5 + position.z) + n * 1.4;
+    float im = 1.0 - m;
+    vec3 p = im * im * a + 2.0 * im * m * arc + m * m * b;
+    p += n * (0.1 + chaos * 0.6);
 
     // the beat pushes everything out a touch
     p += normalize(p - center + 1e-4) * uBeat * (0.1 + position.z * 0.3);
@@ -131,7 +133,8 @@ const VERTEX = /* glsl */ `
     vec4 clip = projectionMatrix * vec4(p, 1.0);
     gl_Position = clip;
     float depth = max(0.5, -p.z);
-    gl_PointSize = uSize * (0.45 + position.y * 0.9) * (1.0 + chaos * 0.6 + uBeat * 0.3) * uViewH / depth;
+    // never bigger than a few pixels, so nothing turns into a blurry blob up close
+    gl_PointSize = min(uSize * (0.45 + position.y * 0.9) * (1.0 + chaos * 0.25 + uBeat * 0.3) * uViewH / depth, uViewH * 0.0042);
 
     // quieter over the text on the left
     float ndcX = clip.x / clip.w;
@@ -142,9 +145,10 @@ const VERTEX = /* glsl */ `
     vec2 band = mix(uBandA, uBandB, m);
     calm *= smoothstep(band.x - 0.1, band.x + 0.06, ndcY) * (1.0 - smoothstep(band.y - 0.06, band.y + 0.1, ndcY));
     // fade out right in front of the lens and far away
-    float near = smoothstep(0.8, 3.5, depth);
+    float near = smoothstep(2.5, 7.0, depth);
     float far = 1.0 - smoothstep(26.0, 40.0, depth);
-    vAlpha = uAlpha * calm * near * far * (0.45 + 0.55 * position.z);
+    // a lighter mist while it's between shapes
+    vAlpha = uAlpha * calm * near * far * (0.45 + 0.55 * position.z) * (1.0 - chaos * 0.35);
     vTone = position.y;
   }
 `
@@ -285,7 +289,7 @@ export default function Field({ found, dark, reduced }: { found: Found[]; dark: 
         c.y = ((top + bottom) / 2) * tanH * def.depth
         band.set(bottom, top)
       }
-      return f.portrait ? 1 : def.place === 'side' ? 0.3 : def.place === 'wide' ? 0.45 : 1
+      return f.portrait ? 1 : def.place === 'side' ? 0.18 : def.place === 'wide' ? 0.3 : 1
     }
     if (n) {
       u.uFrom.value = shapeOf[i0]
