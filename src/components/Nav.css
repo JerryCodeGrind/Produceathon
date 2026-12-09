@@ -10,9 +10,9 @@
   color: var(--ink);
   border-bottom: 1px solid transparent;
   transition:
-    background 0.25s,
-    border-color 0.25s,
-    color 0.25s;
+    background 0.3s,
+    border-color 0.3s,
+    color 0.3s;
 }
 .nav.is-scrolled,
 .nav.is-open {

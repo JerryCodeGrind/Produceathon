@@ -84,44 +84,78 @@ function usePath(count: number) {
   }, [count])
 }
 
-/** Scroll position → camera position, plus the lens warp and the colour of each dimension. */
+/**
+ * The portal between two sections. While the next section's top travels from
+ * the bottom of the screen (OPEN_FROM) to near the top (OPEN_TO), a hole opens
+ * over the current scene and grows until the next dimension fills the screen.
+ */
+const OPEN_FROM = 1
+const OPEN_TO = 0.15
+
+/** The root group of each mounted station, so the renderer can draw one at a time. */
+const roots = new Map<number, THREE.Group>()
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
+
+/** A quad that covers the screen whatever the camera, for backdrops and the portal. */
+function screenQuad(material: THREE.Material) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)
+  m.frustumCulled = false
+  return m
+}
+const QUAD_VERTEX = 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }'
+
+/** The page side of the portal: the outgoing section gets a hole, the incoming one shows only inside it. */
+function circlePath(x: number, y: number, r: number) {
+  return `M ${x - r} ${y} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0 Z`
+}
+function scaleContent(el: HTMLElement, left: number, top: number, cx: number, cy: number, s: number) {
+  for (const c of Array.from(el.children) as HTMLElement[]) {
+    if (s === 1) {
+      c.style.transform = ''
+      c.style.transformOrigin = ''
+      continue
+    }
+    c.style.transformOrigin = `${cx - left - c.offsetLeft}px ${cy - top - c.offsetTop}px`
+    c.style.transform = `scale(${s.toFixed(4)})`
+  }
+}
+function clearPortal(el: HTMLElement) {
+  el.style.clipPath = ''
+  scaleContent(el, 0, 0, 0, 0, 1)
+}
+/** Scroll position → which dimension is on screen, and how far the portal to the next one has opened. */
 function Rig({ found, reduced }: { found: Found[]; reduced: boolean }) {
   const { camera, scene } = useThree()
-  const path = usePath(found.length)
   const colors = useMemo(() => found.map((f) => new THREE.Color(STATIONS[f.name].bg)), [found])
-  const look = useMemo(() => new THREE.Vector3(), [])
-  const bg = useMemo(() => new THREE.Color('#F4F3F0'), [])
   const parallax = useRef(new THREE.Vector2())
   const key = useRef<THREE.DirectionalLight>(null)
   const fill = useRef<THREE.DirectionalLight>(null)
-  const snap = useRef(true)
+  const look = useMemo(() => new THREE.Vector3(), [])
+  const buffer = useMemo(() => new THREE.Vector2(), [])
+  const view = useRef({ i0: 0, i1: 0, e: 0, r: 0, cx: 0, cy: 0, open: false, portrait: false })
+  const styled = useRef<HTMLElement[]>([])
+  const navTone = useRef('')
 
+  const fog = useMemo(() => new THREE.Fog('#F4F3F0', 22, 60), [])
   useEffect(() => {
     scene.background = null
-    scene.fog = new THREE.Fog(bg, 22, 60)
-    snap.current = true
-  }, [scene, bg, found])
+    scene.fog = fog
+    return () => {
+      scene.fog = null
+    }
+  }, [scene, fog])
 
-  // Each section's colour is painted exactly behind that section, so a dark
-  // section's light text is never on a light backdrop (or the other way round).
-  const bands = useMemo(
+  // each dimension's colour, painted behind everything in it
+  const backdrop = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: {
-          uTop: { value: new THREE.Color('#F4F3F0') },
-          uBottom: { value: new THREE.Color('#F4F3F0') },
-          uEdge: { value: 1e6 },
-          uHeight: { value: 1 },
-        },
-        vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        uniforms: { uColor: { value: new THREE.Color('#F4F3F0') } },
+        vertexShader: QUAD_VERTEX,
         fragmentShader: `
-          uniform vec3 uTop;
-          uniform vec3 uBottom;
-          uniform float uEdge;
-          uniform float uHeight;
+          uniform vec3 uColor;
           void main() {
-            float fromTop = uHeight - gl_FragCoord.y;
-            gl_FragColor = vec4(fromTop < uEdge ? uTop : uBottom, 1.0);
+            gl_FragColor = vec4(uColor, 1.0);
             #include <colorspace_fragment>
           }
         `,
@@ -130,130 +164,278 @@ function Rig({ found, reduced }: { found: Found[]; reduced: boolean }) {
       }),
     [],
   )
-  useEffect(() => () => bands.dispose(), [bands])
-  const buffer = useMemo(() => new THREE.Vector2(), [])
-  const navTone = useRef('')
 
+  // the portal itself: a circle in the stencil buffer, then a glowing violet rim
+  const fx = useMemo(() => {
+    const circle = { uCenter: { value: new THREE.Vector2() }, uR: { value: 0 } }
+    const mask = new THREE.ShaderMaterial({
+      uniforms: circle,
+      vertexShader: QUAD_VERTEX,
+      fragmentShader: `
+        uniform vec2 uCenter;
+        uniform float uR;
+        void main() {
+          if (distance(gl_FragCoord.xy, uCenter) > uR) discard;
+          gl_FragColor = vec4(0.0);
+        }
+      `,
+      colorWrite: false,
+      depthTest: false,
+      depthWrite: false,
+      stencilWrite: true,
+      stencilRef: 1,
+      stencilFunc: THREE.AlwaysStencilFunc,
+      stencilZPass: THREE.ReplaceStencilOp,
+    })
+    const rim = new THREE.ShaderMaterial({
+      uniforms: { ...circle, uPx: { value: 1 }, uFade: { value: 1 }, uTime: { value: 0 }, uColor: { value: new THREE.Color(VIOLET) } },
+      vertexShader: QUAD_VERTEX,
+      fragmentShader: `
+        uniform vec2 uCenter;
+        uniform float uR;
+        uniform float uPx;
+        uniform float uFade;
+        uniform float uTime;
+        uniform vec3 uColor;
+        void main() {
+          vec2 d2 = gl_FragCoord.xy - uCenter;
+          float d = (length(d2) - uR) / uPx;
+          float a = atan(d2.y, d2.x);
+          // a little shimmer running round the edge
+          float shimmer = 0.75 + 0.25 * sin(a * 7.0 + uTime * 2.2) * sin(a * 3.0 - uTime * 1.3);
+          float line = 1.0 - smoothstep(1.2, 2.6, abs(d));
+          float outer = d > 0.0 ? exp(-d / 22.0) * 0.32 : 0.0;
+          float inner = d < 0.0 ? exp(d / 34.0) * 0.22 : 0.0;
+          float alpha = clamp(line + (outer + inner) * shimmer, 0.0, 1.0) * uFade;
+          gl_FragColor = vec4(uColor, alpha);
+          #include <colorspace_fragment>
+        }
+      `,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    })
+    const maskScene = new THREE.Scene()
+    maskScene.add(screenQuad(mask))
+    const rimScene = new THREE.Scene()
+    rimScene.add(screenQuad(rim))
+    return { circle, rim, mask, maskScene, rimScene, cam: new THREE.OrthographicCamera() }
+  }, [])
+  const backdropQuad = useMemo(() => screenQuad(backdrop), [backdrop])
+  useEffect(
+    () => () => {
+      backdrop.dispose()
+      fx.mask.dispose()
+      fx.rim.dispose()
+    },
+    [backdrop, fx],
+  )
+
+  // 1. read the page: which two sections, and how open the portal is
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20)
+    const vw = window.innerWidth
     const vh = window.innerHeight
     const n = found.length
 
-    // each section after the first pulls the camera one station forward
-    // while its top travels from near the bottom of the screen to near the top
-    let target = 0
+    let t = 0
+    const tops: number[] = [0]
     for (let i = 1; i < n; i++) {
       const top = found[i].el.getBoundingClientRect().top
-      const f = Math.min(1, Math.max(0, (vh * 0.92 - top) / (vh * 0.62)))
-      target += f * f * (3 - 2 * f)
+      tops.push(top)
+      t += clamp01((vh * OPEN_FROM - top) / (vh * (OPEN_FROM - OPEN_TO)))
     }
-    live.target = target
+    live.t = live.target = t
     live.count = Math.max(1, n)
-    if (snap.current) {
-      live.t = target
-      snap.current = false
-    } else {
-      live.t += (target - live.t) * (1 - Math.exp(-dt * (reduced ? 14 : 4)))
-    }
 
-    const u = n > 1 ? live.t / (n - 1) : 0
-    if (path) {
-      path.cam.getPoint(u, camera.position)
-      path.look.getPoint(u, look)
-    } else {
-      camera.position.set(0, 0, CAM_DIST)
-      look.set(0, 0, 0)
-    }
+    const i0 = Math.max(0, Math.min(n - 1, Math.floor(t)))
+    const i1 = Math.min(Math.max(0, n - 1), i0 + 1)
+    const p = t - i0
+    // the hole opens over the 3D scene, right of the text, on wide screens. On
+    // phones the text is full width, so it opens at the seam between the two sections.
+    const portrait = vw / vh < 0.9
+    const cx = portrait ? vw * 0.5 : vw * 0.72
+    const cy = portrait ? Math.min(vh, Math.max(0, tops[i1] ?? vh)) : vh * 0.5
+    const rmax = Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy)) + 80
+    // starts as a pinhole, then blooms
+    const e = p * p
+    const r = e * rmax
+    const open = n > 1 && i1 !== i0 && r > 0.5
+    view.current = { i0, i1, e, r, cx, cy, open, portrait }
 
     // the camera leans a little toward the mouse
     if (!reduced) {
       const k = 1 - Math.exp(-dt * 3)
       parallax.current.x += (-state.pointer.x * 0.35 - parallax.current.x) * k
       parallax.current.y += (state.pointer.y * 0.3 - parallax.current.y) * k
-      camera.position.x += parallax.current.x
-      camera.position.y += parallax.current.y
-    }
-    camera.lookAt(look)
-
-    // mid-flight the lens widens, which reads as a warp between dimensions
-    const frac = live.t - Math.floor(live.t)
-    const warp = reduced ? 0 : Math.sin(Math.PI * frac) ** 2
-    const cam = camera as THREE.PerspectiveCamera
-    const fov = FOV + warp * 18
-    if (Math.abs(cam.fov - fov) > 0.01) {
-      cam.fov = fov
-      cam.updateProjectionMatrix()
     }
 
-    // fog fades between the two nearest dimensions
-    if (colors.length) {
-      const i0 = Math.min(n - 1, Math.floor(live.t))
-      const i1 = Math.min(n - 1, i0 + 1)
-      bg.copy(colors[i0]).lerp(colors[i1], frac)
-      ;(scene.fog as THREE.Fog | null)?.color.copy(bg)
+    // the page: cut the hole in the outgoing section, show the incoming one only inside it,
+    // and move both a little as if flying forward through it
+    const out = open ? found[i0].el : null
+    const into = open ? found[i1].el : null
+    for (const el of styled.current) if (el !== out && el !== into) clearPortal(el)
+    styled.current = out && into ? [out, into] : []
+    if (out && into) {
+      const ra = out.getBoundingClientRect()
+      out.style.clipPath = `path(evenodd, "M -99999 -99999 H 99999 V 99999 H -99999 Z ${circlePath(cx - ra.left, cy - ra.top, r)}")`
+      // (gentler on phones, where the scene sits right under the headline)
+      const k = reduced ? 0 : portrait ? 0.4 : 1
+      scaleContent(out, ra.left, ra.top, cx, cy, 1 + 0.07 * e * k)
+      const rb = into.getBoundingClientRect()
+      into.style.clipPath = `circle(${r}px at ${cx - rb.left}px ${cy - rb.top}px)`
+      scaleContent(into, rb.left, rb.top, cx, cy, 1 - 0.1 * (1 - e) * k)
+    }
 
-      // the backdrop: the colour of the section at the top of the screen,
-      // then the next section's colour from where that one starts
-      let top = n - 1
-      for (let i = 0; i < n; i++) {
-        if (found[i].el.getBoundingClientRect().bottom > 0) {
-          top = i
-          break
-        }
+    // the nav stays in the current dimension's colours until the portal has
+    // grown past all of it, so its text is always readable
+    const nav = document.querySelector<HTMLElement>('.nav')
+    if (nav && n) {
+      const nb = nav.getBoundingClientRect().bottom
+      const reach = Math.max(Math.hypot(cx, cy), Math.hypot(vw - cx, cy), Math.hypot(cx, cy - nb), Math.hypot(vw - cx, cy - nb))
+      const under = open && r >= reach ? i1 : i0
+      const tone = STATIONS[found[under].name].bg
+      if (tone !== navTone.current) {
+        navTone.current = tone
+        nav.style.setProperty('--world-bg', tone)
+        nav.classList.toggle('is-dark', colors[under].getHSL(hsl, THREE.SRGBColorSpace).l < 0.4)
       }
-      const next = Math.min(n - 1, top + 1)
-      const edge = top === next ? 1e6 : found[next].el.getBoundingClientRect().top
-      state.gl.getDrawingBufferSize(buffer)
-      const scale = buffer.y / vh
-      bands.uniforms.uTop.value.copy(colors[top])
-      bands.uniforms.uBottom.value.copy(colors[next])
-      bands.uniforms.uEdge.value = edge * scale
-      bands.uniforms.uHeight.value = buffer.y
-
-      // the nav takes the colour of the section just under its bottom edge
-      const nav = document.querySelector<HTMLElement>('.nav')
-      if (nav) {
-        const line = nav.getBoundingClientRect().bottom
-        let under = n - 1
-        for (let i = 0; i < n; i++) {
-          if (found[i].el.getBoundingClientRect().bottom > line) {
-            under = i
-            break
-          }
-        }
-        const tone = STATIONS[found[under].name].bg
-        if (tone !== navTone.current) {
-          navTone.current = tone
-          nav.style.setProperty('--world-bg', tone)
-          nav.classList.toggle('is-dark', colors[under].getHSL(hsl, THREE.SRGBColorSpace).l < 0.4)
-        }
-      }
-    }
-
-    // the lights travel with the camera so every station is lit the same way
-    if (key.current) {
-      key.current.position.set(camera.position.x - 5, camera.position.y + 7, camera.position.z)
-      key.current.target.position.copy(look)
-      key.current.target.updateMatrixWorld()
-    }
-    if (fill.current) {
-      fill.current.position.set(camera.position.x + 8, camera.position.y - 2, camera.position.z - 6)
-      fill.current.target.position.copy(look)
-      fill.current.target.updateMatrixWorld()
     }
   })
 
+  // clean the page up when the stations change (route change)
+  useEffect(
+    () => () => {
+      for (const el of styled.current) clearPortal(el)
+      styled.current = []
+      navTone.current = ''
+    },
+    [found],
+  )
+
+  // 2. draw: the current dimension, and while a portal is open, the next one inside it
+  useFrame((state) => {
+    const { gl } = state
+    const v = view.current
+    const cam = camera as THREE.PerspectiveCamera
+    const n = found.length
+
+    /** put the camera (and the lights that travel with it) at a station */
+    const place = (i: number, mode: 'rest' | 'out' | 'in') => {
+      look.copy(stationPos(i))
+      let z = CAM_DIST
+      let fov = FOV
+      // on phones each scene sits in a slot under its headline, so it doesn't fly
+      const fly = !reduced && !v.portrait
+      if (fly && mode === 'out') z -= v.e * 3.5
+      if (fly && mode === 'in') {
+        // the next dimension starts far off and wide, and rushes in as the portal opens
+        z += (1 - v.e) * 14
+        fov += (1 - v.e) * 12
+      }
+      cam.position.set(look.x + parallax.current.x, look.y + parallax.current.y, look.z + z)
+      cam.lookAt(look)
+      cam.fov = fov
+      if (mode === 'rest' || !fly) {
+        cam.clearViewOffset()
+      } else {
+        // zoom about the portal's centre rather than the middle of the screen
+        const w = window.innerWidth
+        const h = window.innerHeight
+        const zoom = (CAM_DIST / z) * (Math.tan((FOV * Math.PI) / 360) / Math.tan((fov * Math.PI) / 360))
+        const dx = (1 - zoom) * (v.cx - w / 2)
+        const dy = (1 - zoom) * (v.cy - h / 2)
+        cam.setViewOffset(w, h, -dx, -dy, w, h)
+      }
+      cam.updateProjectionMatrix()
+      if (key.current) {
+        key.current.position.set(cam.position.x - 5, cam.position.y + 7, cam.position.z)
+        key.current.target.position.copy(look)
+        key.current.target.updateMatrixWorld()
+      }
+      if (fill.current) {
+        fill.current.position.set(cam.position.x + 8, cam.position.y - 2, cam.position.z - 6)
+        fill.current.target.position.copy(look)
+        fill.current.target.updateMatrixWorld()
+      }
+      if (colors[i]) {
+        backdrop.uniforms.uColor.value.copy(colors[i])
+        fog.color.copy(colors[i])
+      }
+    }
+    // draw one station at a time (React's own visibility is put back afterwards)
+    const was: [THREE.Group, boolean][] = []
+    roots.forEach((g) => was.push([g, g.visible]))
+    const only = (i: number) => roots.forEach((g, j) => (g.visible = j === i))
+
+    if (!v.open || !n) {
+      place(v.i0, 'rest')
+      only(v.i0)
+      gl.render(scene, camera)
+    } else {
+      gl.getDrawingBufferSize(buffer)
+      const px = buffer.y / window.innerHeight
+      fx.circle.uCenter.value.set(v.cx * px, (window.innerHeight - v.cy) * px)
+      fx.circle.uR.value = v.r * px
+      fx.rim.uniforms.uPx.value = px
+      fx.rim.uniforms.uFade.value = Math.min(1, v.r / 40)
+      fx.rim.uniforms.uTime.value = state.clock.elapsedTime
+
+      gl.autoClear = false
+      gl.clear(true, true, true)
+      // this dimension
+      place(v.i0, 'out')
+      only(v.i0)
+      gl.render(scene, camera)
+      // the hole
+      gl.clearDepth()
+      gl.render(fx.maskScene, fx.cam)
+      // the next dimension, only inside the hole
+      place(v.i1, 'in')
+      only(v.i1)
+      scene.traverse(stencilOn)
+      gl.render(scene, camera)
+      scene.traverse(stencilOff)
+      // the rim
+      gl.render(fx.rimScene, fx.cam)
+      gl.autoClear = true
+    }
+    for (const [g, vis] of was) g.visible = vis
+    // leave the camera at whichever dimension is in charge, for clicks and drags
+    place(v.open && v.e > 0.5 ? v.i1 : v.i0, 'rest')
+  }, 1)
+
   return (
     <>
-      <mesh material={bands} renderOrder={-1000} frustumCulled={false}>
-        <planeGeometry args={[2, 2]} />
-      </mesh>
+      <primitive object={backdropQuad} renderOrder={-1000} />
       <ambientLight intensity={0.9} />
       <directionalLight ref={key} intensity={1.6} />
       <directionalLight ref={fill} intensity={0.6} />
     </>
   )
 }
+
+/** While the next dimension is drawn, everything is limited to the portal's circle in the stencil buffer. */
+function forEachMaterial(o: THREE.Object3D, fn: (m: THREE.Material) => void) {
+  const m = (o as THREE.Mesh).material
+  if (!m) return
+  if (Array.isArray(m)) m.forEach(fn)
+  else fn(m)
+}
+const stencilOn = (o: THREE.Object3D) =>
+  forEachMaterial(o, (m) => {
+    m.stencilWrite = true
+    m.stencilWriteMask = 0
+    m.stencilRef = 1
+    m.stencilFunc = THREE.EqualStencilFunc
+  })
+const stencilOff = (o: THREE.Object3D) =>
+  forEachMaterial(o, (m) => {
+    m.stencilWrite = false
+    m.stencilWriteMask = 0xff
+    m.stencilRef = 0
+    m.stencilFunc = THREE.AlwaysStencilFunc
+  })
 
 /** Mount each station shortly before the camera gets there; draw only the nearby ones. */
 function Stations({ found }: { found: Found[] }) {
@@ -299,7 +481,15 @@ function Stations({ found }: { found: Found[] }) {
         const { C } = STATIONS[f.name]
         const near = !!(masks.near & (1 << i))
         return (
-          <group key={`${f.name}-${i}`} position={stationPos(i)} visible={near}>
+          <group
+            key={`${f.name}-${i}`}
+            ref={(g) => {
+              if (g) roots.set(i, g)
+              else roots.delete(i)
+            }}
+            position={stationPos(i)}
+            visible={near}
+          >
             <group
               ref={(g) => {
                 lifts.current[i] = g
@@ -313,58 +503,6 @@ function Stations({ found }: { found: Found[] }) {
         )
       })}
     </>
-  )
-}
-
-/** A thin violet ring between every pair of dimensions; the camera flies through each one. */
-function Portals({ count }: { count: number }) {
-  const path = usePath(count)
-  const rings = useMemo(() => {
-    if (!path) return []
-    return Array.from({ length: count - 1 }, (_, i) => {
-      const u = (i + 0.5) / (count - 1)
-      const pos = path.cam.getPoint(u)
-      const tangent = path.cam.getTangent(u)
-      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent.negate())
-      return { pos, q, at: i + 0.5 }
-    })
-  }, [path, count])
-  const group = useRef<THREE.Group>(null)
-  useFrame((state) => {
-    group.current?.children.forEach((c, i) => {
-      // only show a ring while flying through it, so it never sits behind the text
-      const d = Math.abs(live.t - rings[i].at)
-      const fade = Math.min(1, Math.max(0, 1 - (d - 0.12) / 0.3))
-      c.visible = fade > 0.001
-      if (!c.visible) return
-      c.rotateZ(0.002)
-      const s = 1 + Math.sin(state.clock.elapsedTime * 1.3 + i) * 0.02
-      c.scale.setScalar(s)
-      c.children.forEach((m) => {
-        const mat = (m as THREE.Mesh).material as THREE.MeshBasicMaterial
-        mat.opacity = fade * (m.userData.alpha as number)
-      })
-    })
-  })
-  return (
-    <group ref={group}>
-      {rings.map((r, i) => (
-        <group key={i} position={r.pos} quaternion={r.q}>
-          <mesh userData={{ alpha: 1 }}>
-            <torusGeometry args={[6.2, 0.04, 12, 160]} />
-            <meshBasicMaterial color={VIOLET} transparent toneMapped={false} />
-          </mesh>
-          <mesh userData={{ alpha: 0.45 }}>
-            <torusGeometry args={[6.7, 0.012, 8, 160]} />
-            <meshBasicMaterial color={VIOLET} transparent toneMapped={false} />
-          </mesh>
-          <mesh userData={{ alpha: 0.05 }}>
-            <ringGeometry args={[0, 6.2, 96]} />
-            <meshBasicMaterial color={VIOLET} transparent depthWrite={false} side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-      ))}
-    </group>
   )
 }
 
@@ -417,7 +555,7 @@ export default function World() {
       shadows="variance"
       dpr={[1, 1.75]}
       camera={{ position: [0, 0, CAM_DIST], fov: FOV, near: 0.1, far: 140 }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: true, stencil: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
         // neutral tone mapping keeps the violet violet
         gl.toneMapping = THREE.NeutralToneMapping
@@ -435,7 +573,6 @@ export default function World() {
         </Environment>
       </Suspense>
       <Stations found={found} />
-      <Portals count={found.length} />
       <Dust count={found.length} reduced={reduced} />
     </Canvas>
   )

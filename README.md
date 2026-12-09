@@ -28,7 +28,11 @@ Then open http://localhost:3000. Other scripts:
 
 ## A 3D world behind the whole site
 
-One WebGL canvas sits fixed behind every page (`src/world/World.tsx`). Each page section marked with a `data-station="…"` attribute gets its own little "dimension" in that world. As you scroll, the camera flies from one to the next along a curved path, through a violet portal ring, while the lens widens mid-flight. Each section's backdrop colour is painted exactly behind that section, and the nav takes the colour of whatever is under it (and goes dark over the listening room).
+One WebGL canvas sits fixed behind every page (`src/world/World.tsx`). Each page section marked with a `data-station="…"` attribute gets its own little "dimension" in that world, with its own backdrop colour.
+
+**The portal.** As the next section scrolls up, a portal opens into its dimension: a pinhole appears over the 3D scene, then grows with a glowing violet rim until the new dimension fills the screen. Inside the hole you see the next section's colour, its 3D scene rushing in from far away, and its text. Outside it, the current section stays put, with a hole cut through its text, and drifts toward you as if you're flying through. The nav keeps the current section's colours until the portal has passed all of it. On phones the hole opens at the seam between the two sections instead, and the scenes don't fly, because each one sits in a slot under its headline. With `prefers-reduced-motion` on, the hole still opens but nothing zooms.
+
+How it's drawn: the current dimension is rendered, the hole is written into the stencil buffer, then the next dimension is rendered again, only inside it. On the page, the outgoing section gets a `clip-path` with a circular hole and the incoming one a matching `clip-path: circle()`, so the text and the 3D always cut along the same line. `OPEN_FROM` and `OPEN_TO` in `World.tsx` set how much scrolling the portal takes.
 
 Text and 3D never overlap: on wide screens the text sits in the left column and the scene on the right. On phones each section has an empty `.stage__art` slot right under its headline, and the world moves that section's scene into the slot so it scrolls with the page.
 
@@ -44,7 +48,7 @@ Text and 3D never overlap: on wide screens the text sits in the left column and 
 | **FAQ / 404**  | `Orbs`                           | Soft bubbles that scatter away from the mouse and float back.                                                     |
 | **/apply**     | `Needle`                         | A turntable whose tonearm moves across the record as you answer each question. It spins up when you send.         |
 
-Stations mount just before the camera reaches them and only the nearby ones are drawn, so the page stays light. With `prefers-reduced-motion` on, the flight is quicker and the lens warp and parallax are switched off.
+Stations mount just before their portal opens, and only one is drawn at a time (two while a portal is open), so the page stays light. With `prefers-reduced-motion` on, the parallax is switched off too.
 
 **Adding a station:** write a component that takes `{ index, near }` (do no per-frame work when `near` is false), register it in `STATIONS` in `World.tsx` with a backdrop colour, and put `data-station="yourname"` on a section, with a `<div className="stage__art" aria-hidden />` slot under its headline for phones. Build it as if the camera were 10 units in front of it; `useSide()` in `src/world/frame.ts` tells you where the right-hand spot is on this screen. Ignore clicks on page UI with `fromUi(e)`.
 

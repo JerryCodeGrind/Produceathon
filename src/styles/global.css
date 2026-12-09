@@ -276,6 +276,11 @@ body.is-pointing {
 .stage {
   min-height: 100svh;
 }
+/* the portal between sections cuts and scales each section's content
+   around a point on screen, measured from the section */
+[data-station] {
+  position: relative;
+}
 .stage__col {
   width: min(100%, 520px, 44vw);
 }
