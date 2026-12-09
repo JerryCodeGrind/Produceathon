@@ -1,105 +1,134 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
+import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
 import { audio } from '../../audio'
-import { useFrameSize, VIOLET } from '../frame'
+import { usePulse } from '../../three/usePulse'
+import { fromUi, setPointing, useSide } from '../frame'
 import type { StationProps } from '../World'
 
-const N = 36
-const PALETTE = ['#6A4CFF', '#8E76FF', '#A996FF', '#C7BAFF', '#E2DBFF', '#FBFBF9', '#D9D6D0']
+const BALLS = 9
+const NOTES = ['C4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5']
 
-const m4 = new THREE.Matrix4()
-const q = new THREE.Quaternion()
-const s = new THREE.Vector3()
-const p = new THREE.Vector3()
 const ray = new THREE.Raycaster()
 const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
 const hit = new THREE.Vector3()
+const wp = new THREE.Vector3()
+const lo = new THREE.Vector3(-0.72, -0.72, -0.2)
+const hi = new THREE.Vector3(0.72, 0.72, 0.2)
+const idle = new THREE.Vector3()
 
 /**
- * FAQ (and the 404): soft bubbles that drift around and scatter away from the
- * mouse, then float back. Push one hard enough and it pops a note.
+ * FAQ (and the 404): liquid metal. A handful of blobs drift around inside a
+ * box and melt into each other where they meet. One of them follows the
+ * mouse, so you can pull a drop out of the pool and push it back in. Click
+ * for a note; the whole thing swells on the beat.
  */
 export default function Orbs({ near }: StationProps) {
-  const f = useFrameSize()
-  const mesh = useRef<THREE.InstancedMesh>(null)
-  const group = useRef<THREE.Group>(null)
+  const side = useSide(0.44)
   const { camera } = useThree()
-  const orbs = useMemo(() => {
-    let seed = 11
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-    // wide screens: only the right-hand side, never behind the text.
-    // tall screens: a band that the world moves into the section's art slot.
-    return Array.from({ length: N }, () => {
-      const x = f.portrait ? (rnd() - 0.5) * 2 : 0.2 + rnd() * 0.8
-      const y = (rnd() - 0.5) * 2
-      const home = new THREE.Vector3(x, y, -rnd() * 4)
-      const r = (0.1 + rnd() ** 2 * 0.45) * (f.portrait ? 0.6 : 1)
-      return { home, pos: home.clone(), vel: new THREE.Vector3(), r, phase: rnd() * 6, color: PALETTE[Math.floor(rnd() * PALETTE.length)], cool: 0 }
-    })
-  }, [f.portrait])
+  const group = useRef<THREE.Group>(null)
+  const follow = useRef(new THREE.Vector3(0.4, 0.3, 0))
+  const over = useRef(false)
+  const swell = useRef(0)
+  const kick = usePulse(['kick', 'bass'], 4)
 
-  useEffect(() => {
-    const m = mesh.current
-    if (!m) return
-    const c = new THREE.Color()
-    orbs.forEach((o, i) => m.setColorAt(i, c.set(o.color)))
-    m.instanceColor!.needsUpdate = true
-  }, [orbs])
+  const paths = useMemo(() => {
+    let seed = 7
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    return Array.from({ length: BALLS }, () => ({
+      speed: 0.25 + rnd() * 0.45,
+      phase: rnd() * Math.PI * 2,
+      rx: 0.25 + rnd() * 0.3,
+      ry: 0.2 + rnd() * 0.3,
+      rz: 0.1 + rnd() * 0.2,
+    }))
+  }, [])
+
+  // three's marching cubes, fed in its own -1..1 space (drei's wrapper feeds
+  // it world positions, which only works when the blob sits at the origin)
+  const blob = useMemo(() => {
+    const material = new THREE.MeshPhysicalMaterial({
+      color: '#6A4CFF',
+      roughness: 0.1,
+      metalness: 0.15,
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
+      iridescence: 1,
+      iridescenceIOR: 1.6,
+      sheen: 0.6,
+      sheenColor: new THREE.Color('#C7BAFF'),
+    })
+    const m = new MarchingCubes(side.portrait ? 34 : 48, material, false, false, 26000)
+    m.frustumCulled = false
+    m.castShadow = true
+    return m
+  }, [side.portrait])
+  useEffect(
+    () => () => {
+      blob.geometry.dispose()
+      ;(blob.material as THREE.Material).dispose()
+    },
+    [blob],
+  )
 
   useFrame((state, rawDt) => {
-    const m = mesh.current
     const g = group.current
-    if (!m || !g || !near) return
+    if (!g || !near) return
     const dt = Math.min(rawDt, 1 / 30)
     const t = state.clock.elapsedTime
-    // the mouse, on the plane of the orbs, in the group's space
+
+    // where the mouse is, inside the blob's box (-1..1)
     ray.setFromCamera(state.pointer, camera)
-    plane.constant = -g.getWorldPosition(p).z
+    g.getWorldPosition(wp)
+    plane.constant = -wp.z
     const has = ray.ray.intersectPlane(plane, hit)
-    if (has) g.worldToLocal(hit)
-    const spreadX = f.hw * (f.portrait ? 1.1 : 1.25)
-    const spreadY = f.hh * (f.portrait ? 0.42 : 1.1)
-    const now = performance.now()
-    orbs.forEach((o, i) => {
-      const hx = o.home.x * spreadX + Math.sin(t * 0.3 + o.phase) * 0.3
-      const hy = o.home.y * spreadY + Math.cos(t * 0.25 + o.phase) * 0.25
-      o.vel.x += (hx - o.pos.x) * 1.4 * dt
-      o.vel.y += (hy - o.pos.y) * 1.4 * dt
-      o.vel.z += (o.home.z - o.pos.z) * 1.4 * dt
-      if (has) {
-        const dx = o.pos.x - hit.x
-        const dy = o.pos.y - hit.y
-        const d2 = dx * dx + dy * dy
-        const reach = (f.portrait ? 0.8 : 1.3) + o.r
-        if (d2 < reach * reach) {
-          const d = Math.sqrt(d2) + 1e-4
-          const push = (1 - d / reach) * 26 * dt
-          o.vel.x += (dx / d) * push
-          o.vel.y += (dy / d) * push
-          if (push > 0.32 && now > o.cool && o.r > (f.portrait ? 0.18 : 0.3)) {
-            o.cool = now + 900
-            audio.play('pluck', 0.25 + o.r * 0.5)
-          }
-        }
-      }
-      o.vel.multiplyScalar(Math.exp(-dt * 1.8))
-      o.pos.addScaledVector(o.vel, dt)
-      const breathe = 1 + Math.sin(t * 1.2 + o.phase) * 0.04
-      p.copy(o.pos)
-      s.setScalar(o.r * breathe)
-      m4.compose(p, q, s)
-      m.setMatrixAt(i, m4)
-    })
-    m.instanceMatrix.needsUpdate = true
+    let inside = false
+    if (has) {
+      g.worldToLocal(hit)
+      inside = Math.abs(hit.x) < 1.25 && Math.abs(hit.y) < 1.25
+    }
+    if (inside !== over.current) {
+      over.current = inside
+      setPointing(inside)
+    }
+    const goal = inside ? hit.clamp(lo, hi) : idle.set(Math.sin(t * 0.4) * 0.45, Math.cos(t * 0.33) * 0.4, 0)
+    follow.current.lerp(goal, 1 - Math.exp(-dt * (inside ? 7 : 1.5)))
+
+    blob.reset()
+    const f = follow.current
+    blob.addBall(0.5 + f.x * 0.5, 0.5 + f.y * 0.5, 0.5 + f.z * 0.5, 0.62, 12)
+    for (let i = 1; i < BALLS; i++) {
+      const p = paths[i]
+      const x = Math.sin(t * p.speed + p.phase) * p.rx
+      const y = Math.cos(t * p.speed * 1.3 + p.phase * 2) * p.ry
+      const z = Math.sin(t * p.speed * 0.7 + p.phase * 3) * p.rz
+      blob.addBall(0.5 + x * 0.5, 0.5 + y * 0.5, 0.5 + z * 0.5, 0.5, 12)
+    }
+    blob.update()
+
+    swell.current = Math.max(0, swell.current - dt * 2.5)
+    const s = side.s * 2.5 * (1 + swell.current * 0.08 + kick.v * 0.05)
+    g.scale.setScalar(s)
+    g.rotation.y = Math.sin(t * 0.2) * 0.3 + state.pointer.x * 0.15
+    g.rotation.x = Math.cos(t * 0.17) * 0.15 - state.pointer.y * 0.1
   })
 
+  const onDown = (e: ThreeEvent<PointerEvent>) => {
+    if (fromUi(e) || !over.current) return
+    swell.current = 1
+    audio.note(NOTES[Math.floor(Math.random() * NOTES.length)])
+  }
+
   return (
-    <group ref={group} position={[0, 0, -2]}>
-      <instancedMesh ref={mesh} args={[undefined, undefined, N]} frustumCulled={false}>
-        <sphereGeometry args={[1, 32, 24]} />
-        <meshPhysicalMaterial roughness={0.25} clearcoat={0.8} clearcoatRoughness={0.2} sheen={0.6} sheenColor={VIOLET} />
-      </instancedMesh>
+    <group position={[side.x, side.y, 0]}>
+      <group ref={group}>
+        <primitive object={blob} />
+        {/* an invisible catch-all for clicks on the pool */}
+        <mesh onPointerDown={onDown} visible={false}>
+          <boxGeometry args={[2.4, 2.4, 1]} />
+        </mesh>
+      </group>
     </group>
   )
 }

@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import Deck, { ARM_REST, ARM_START } from '../parts/Deck'
@@ -10,6 +10,50 @@ import { RECORD_LOOK } from '../../data/records'
 
 
 const RPM33 = (33.33 / 60) * Math.PI * 2
+const BARS = 72
+const m4 = new THREE.Matrix4()
+const bq = new THREE.Quaternion()
+const bs = new THREE.Vector3()
+const bp = new THREE.Vector3()
+const up = new THREE.Vector3(0, 1, 0)
+
+/** A ring of equaliser bars around the deck, driven by the beat's spectrum (idling softly when it's quiet). */
+function Spectrum({ near, playing }: { near: boolean; playing: boolean }) {
+  const mesh = useRef<THREE.InstancedMesh>(null)
+  const geo = useMemo(() => new THREE.BoxGeometry(0.09, 1, 0.22).translate(0, 0.5, 0), [])
+  const levels = useRef(new Float32Array(BARS))
+  useFrame((state, rawDt) => {
+    const m = mesh.current
+    if (!m || !near) return
+    const dt = Math.min(rawDt, 1 / 30)
+    const t = state.clock.elapsedTime
+    const fft = playing ? audio.fft() : null
+    for (let i = 0; i < BARS; i++) {
+      // mirrored, so the low end sits at the front and the back of the ring
+      const k = Math.abs(((i / BARS) * 2 - 1))
+      let want = 0.06 + Math.max(0, Math.sin(t * 1.6 + i * 0.35)) * 0.05
+      if (fft && fft.length) {
+        const db = fft[Math.min(fft.length - 1, Math.floor(k * fft.length * 0.7))]
+        const level = Math.min(1, Math.max(0, (db + 95) / 65))
+        want = 0.06 + level * level * 1.6
+      }
+      const l = levels.current
+      l[i] += (want - l[i]) * Math.min(1, dt * (want > l[i] ? 18 : 5))
+      const a = (i / BARS) * Math.PI * 2
+      bp.set(Math.cos(a) * 3.35, -0.2, Math.sin(a) * 2.75)
+      bq.setFromAxisAngle(up, -a)
+      bs.set(1, l[i], 1)
+      m4.compose(bp, bq, bs)
+      m.setMatrixAt(i, m4)
+    }
+    m.instanceMatrix.needsUpdate = true
+  })
+  return (
+    <instancedMesh ref={mesh} args={[geo, undefined, BARS]} frustumCulled={false}>
+      <meshStandardMaterial color={VIOLET} emissive={VIOLET} emissiveIntensity={0.9} roughness={0.35} metalness={0.2} />
+    </instancedMesh>
+  )
+}
 const center = new THREE.Vector3()
 
 /**
@@ -116,6 +160,7 @@ export default function Turntable({ near }: StationProps) {
       {/* a violet glow behind the deck */}
       <pointLight position={[-3, 3, -3]} color={VIOLET} intensity={26} distance={14} decay={2} />
       <pointLight position={[2.5, 4, 3]} color="#ffffff" intensity={10} distance={12} decay={2} />
+      {!side.portrait && <Spectrum near={near} playing={playing} />}
       <Deck
         title={preset}
         sub={`${bpm} BPM · Side A`}

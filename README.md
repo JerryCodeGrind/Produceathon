@@ -28,11 +28,12 @@ Then open http://localhost:3000. Other scripts:
 
 ## A 3D world behind the whole site
 
-One WebGL canvas sits fixed behind every page (`src/world/World.tsx`). Each page section marked with a `data-station="…"` attribute gets its own little "dimension" in that world, with its own backdrop colour.
+One WebGL canvas sits fixed behind every page (`src/world/World.tsx`). Each page section marked with a `data-station="…"` attribute gets its own stop in that world, with its own 3D scene and backdrop colour. It's built from a few layers:
 
-**The portal.** As the next section scrolls up, a portal opens into its dimension: a pinhole appears over the 3D scene, then grows with a glowing violet rim until the new dimension fills the screen. Inside the hole you see the next section's colour, its 3D scene rushing in from far away, and its text. Outside it, the current section stays put, with a hole cut through its text, and drifts toward you as if you're flying through. The nav keeps the current section's colours until the portal has passed all of it. On phones the hole opens at the seam between the two sections instead, and the scenes don't fly, because each one sits in a slot under its headline. With `prefers-reduced-motion` on, the hole still opens but nothing zooms.
-
-How it's drawn: the current dimension is rendered, the hole is written into the stencil buffer, then the next dimension is rendered again, only inside it. On the page, the outgoing section gets a `clip-path` with a circular hole and the incoming one a matching `clip-path: circle()`, so the text and the 3D always cut along the same line. `OPEN_FROM` and `OPEN_TO` in `World.tsx` set how much scrolling the portal takes.
+- **The flight.** Every section is a station along a curving path through space. Scrolling flies the camera from one station to the next: the lens widens a little mid-flight, the backdrop colour slides between sections along a soft edge, and the scene you're leaving shrinks back toward its spot on the right while the next one grows in, so nothing big ever crosses the text.
+- **The particle field** (`src/world/Field.tsx`, shapes in `shapes.ts`). 32,768 points live on the GPU and take a different shape for every section: a galaxy for the hero, an ocean for the idea, clockwork rings for the schedule, a vinyl groove for the listening room, a trophy for prizes, a skyline with the CN Tower for the venue, a DNA helix for the team, a bubble for the FAQ and ripples for /apply. Between sections they break apart, swirl through a noise field, stream past the camera and settle into the next shape. The mouse parts them, the kick and bass push them out, and they go quiet over the text column.
+- **Fly-past objects** (`src/world/Drifters.tsx`). Glossy, iridescent rings, gems, capsules and records hang along the path. You fly past them between sections; at rest they only show on the right-hand side, away from the text.
+- **Dust.** Two layers of fine dust and larger violet motes, so there's always something drifting past as you scroll.
 
 Text and 3D never overlap: on wide screens the text sits in the left column and the scene on the right. On phones each section has an empty `.stage__art` slot right under its headline, and the world moves that section's scene into the slot so it scrolls with the page.
 
@@ -41,14 +42,14 @@ Text and 3D never overlap: on wide screens the text sits in the left column and 
 | **Hero**       | `Studio`                         | Studio gear floating in zero gravity. Grab a piece (it lifts and lights up), steer it around and let go to give it a gentle glide. Tap one to hear it. |
 | **The idea**   | `Waves`                          | A field of equaliser bars rolling like the sea. They swell under the mouse, ripple where you click, and kick with the beat. |
 | **Schedule**   | `Dial`                           | A 24-hour clock. The violet arc follows the agenda row you're on; click any hour on the dial to jump the agenda there. |
-| **Listen**     | `Turntable`                      | A turntable in a dark room. Pick a record from the crate, tap the vinyl to play, grab it and drag to scratch.      |
+| **Listen**     | `Turntable`                      | A turntable in a dark room, ringed by a 72-bar spectrum analyser that dances to the beat. Pick a record from the crate, tap the vinyl to play, grab it and drag to scratch. |
 | **Prizes**     | `Awards`                         | Framed gold, platinum and violet records. Hover one to take it off the wall, click to spin it.                    |
 | **Venue**      | `VenueStation`                   | A diorama of the floor. Drag to turn it; click a pin (or a zone in the list) to fly in.                           |
 | **Team**       | `Portrait`                       | A polaroid that flips over when clicked, and a guitar you can strum.                                              |
-| **FAQ / 404**  | `Orbs`                           | Soft bubbles that scatter away from the mouse and float back.                                                     |
+| **FAQ / 404**  | `Orbs`                           | Liquid metal: blobs that drift and melt into each other (marching cubes). One follows the mouse, so you can pull a drop out of the pool; click for a note. |
 | **/apply**     | `Needle`                         | A turntable whose tonearm moves across the record as you answer each question. It spins up when you send.         |
 
-Stations mount just before their portal opens, and only one is drawn at a time (two while a portal is open), so the page stays light. With `prefers-reduced-motion` on, the parallax is switched off too.
+Stations mount as the camera approaches and unmount once it has flown well past, so only one or two are ever drawn. On phones the scenes don't fly: each one, and its particle shape, rides along in its section's slot. With `prefers-reduced-motion` on, the camera jumps quickly between stations and the particles stop drifting and reacting to the mouse and beat.
 
 **Adding a station:** write a component that takes `{ index, near }` (do no per-frame work when `near` is false), register it in `STATIONS` in `World.tsx` with a backdrop colour, and put `data-station="yourname"` on a section, with a `<div className="stage__art" aria-hidden />` slot under its headline for phones. Build it as if the camera were 10 units in front of it; `useSide()` in `src/world/frame.ts` tells you where the right-hand spot is on this screen. Ignore clicks on page UI with `fromUi(e)`.
 
@@ -152,7 +153,8 @@ src/
   views/            The page components those routes render (Home, Apply, NotFound)
   components/       Nav, Footer and SiteShell (the 3D world, nav and footer that stay between pages)
   sections/         Home page sections (hero, about, schedule, listen, prizes, venue, team, faq)
-  world/            The 3D world: World.tsx (camera path, portals, lighting), store.ts, frame.ts
+  world/            The 3D world: World.tsx (flight, bands, lighting), path.ts, Field.tsx +
+                    shapes.ts (particles), Drifters.tsx, store.ts, frame.ts
   world/stations/   One scene per section
   world/parts/      Pieces shared by stations: turntable deck, record, venue diorama
   three/            Shared 3D helpers: materials, canvas textures, beat pulse
