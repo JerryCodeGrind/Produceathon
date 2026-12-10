@@ -1,13 +1,10 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { EVENT } from '../data/event'
-import { useJam } from '../store/jam'
 import { onTrigger } from '../audio/bus'
-import { audio } from '../audio'
 import './Hero.css'
 
 export default function Hero() {
-  const playing = useJam((s) => s.playing)
   const dot = useRef<HTMLSpanElement>(null)
 
   // the full stop after the title pulses on the kick
@@ -42,10 +39,9 @@ export default function Hero() {
           <Link href="/apply" className="btn btn--primary">
             Apply <span className="arrow">→</span>
           </Link>
-          <button className="btn" onClick={() => audio.toggle()} onPointerEnter={audio.preload}>
-            <span className={`hero__play ${playing ? 'is-on' : ''}`} aria-hidden />
-            {playing ? 'Stop the beat' : 'Play the beat'}
-          </button>
+          <Link href="/#schedule" className="btn">
+            See the schedule
+          </Link>
         </div>
       </div>
 

@@ -76,6 +76,8 @@ const VERTEX = /* glsl */ `
   uniform float uLeftB;
   uniform vec2 uBandA;
   uniform vec2 uBandB;
+  uniform float uShapeAlphaA;
+  uniform float uShapeAlphaB;
 
   varying float vAlpha;
   varying float vTone;
@@ -98,6 +100,12 @@ const VERTEX = /* glsl */ `
     p.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.xz;
     float t = turn.x;
     p.yz = mat2(cos(t), -sin(t), sin(t), cos(t)) * p.yz;
+    // falling points drop straight down the screen, whichever way the shape is turned
+    if (mode == 4.0) {
+      float span = 9.0 * uScale;
+      p.y = mod(p.y - uTime * (0.2 + amp * 0.5) * uScale + span * 0.5, span) - span * 0.5;
+      p.x += sin(uTime * 1.3 + p.z * 3.0 + p.y) * 0.12;
+    }
     return p + center;
   }
 
@@ -148,7 +156,7 @@ const VERTEX = /* glsl */ `
     float near = smoothstep(2.5, 7.0, depth);
     float far = 1.0 - smoothstep(26.0, 40.0, depth);
     // a lighter mist while it's between shapes
-    vAlpha = uAlpha * calm * near * far * (0.45 + 0.55 * position.z) * (1.0 - chaos * 0.35);
+    vAlpha = uAlpha * mix(uShapeAlphaA, uShapeAlphaB, m) * calm * near * far * (0.45 + 0.55 * position.z) * (1.0 - chaos * 0.35);
     vTone = position.y;
   }
 `
@@ -218,6 +226,8 @@ export default function Field({ found, dark, reduced }: { found: Found[]; dark: 
           uLeftB: { value: 0.3 },
           uBandA: { value: new THREE.Vector2(-9, 9) },
           uBandB: { value: new THREE.Vector2(-9, 9) },
+          uShapeAlphaA: { value: 1 },
+          uShapeAlphaB: { value: 1 },
           uColA: { value: new THREE.Color('#6A4CFF') },
           uColB: { value: new THREE.Color('#A996FF') },
         },
@@ -273,10 +283,11 @@ export default function Field({ found, dark, reduced }: { found: Found[]; dark: 
     u.uAlpha.value = f.portrait ? 0.45 : 0.62
 
     const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2))
-    const place = (i: number, c: THREE.Vector3, turn: THREE.Vector2, band: THREE.Vector2) => {
+    const place = (i: number, c: THREE.Vector3, turn: THREE.Vector2, band: THREE.Vector2, alpha: { value: number }) => {
       const def = SHAPES[SHAPE_ORDER[shapeOf[i] ?? 0]]
       const hw = tanH * f.aspect * def.depth
-      const x = f.portrait ? 0 : def.place === 'side' ? hw * 0.44 : def.place === 'wide' ? hw * 0.12 : 0
+      const x = f.portrait ? 0 : def.place === 'side' ? hw * (def.right ?? 0.44) : def.place === 'wide' ? hw * 0.12 : 0
+      alpha.value = def.alpha ?? 1
       c.set(x, def.y * (def.depth / CAM_DIST) * 0.6, -def.depth)
       turn.set(def.tilt, def.spin)
       band.set(-9, 9)
@@ -294,8 +305,8 @@ export default function Field({ found, dark, reduced }: { found: Found[]; dark: 
     if (n) {
       u.uFrom.value = shapeOf[i0]
       u.uTo.value = shapeOf[i1]
-      u.uLeftA.value = place(i0, u.uCenterA.value, u.uTurnA.value, u.uBandA.value)
-      u.uLeftB.value = place(i1, u.uCenterB.value, u.uTurnB.value, u.uBandB.value)
+      u.uLeftA.value = place(i0, u.uCenterA.value, u.uTurnA.value, u.uBandA.value, u.uShapeAlphaA)
+      u.uLeftB.value = place(i1, u.uCenterB.value, u.uTurnB.value, u.uBandB.value, u.uShapeAlphaB)
       // brighter points over the dark listening room
       const night = THREE.MathUtils.lerp(dark[i0] ?? 0, dark[i1] ?? 0, mix)
       u.uColA.value.copy(colA[0]).lerp(colA[1], night)

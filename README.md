@@ -31,9 +31,10 @@ Then open http://localhost:3000. Other scripts:
 One WebGL canvas sits fixed behind every page (`src/world/World.tsx`). Each page section marked with a `data-station="…"` attribute gets its own stop in that world, with its own 3D scene and backdrop colour. It's built from a few layers:
 
 - **The flight.** Every section is a station straight ahead along the path, each a little higher or lower than the last. Scrolling flies the camera from one to the next on a soft glide: the lens widens slightly mid-flight and the backdrop colour slides between sections along a soft edge. The scene you're leaving travels along with you for a moment and folds away into its spot on the right, so you never fly through it; the next one grows in as you arrive.
-- **The particle field** (`src/world/Field.tsx`, shapes in `shapes.ts`). 32,768 points live on the GPU and take a different shape for every section: a galaxy for the hero, an ocean for the idea, clockwork rings for the schedule, a vinyl groove for the listening room, a trophy for prizes, a skyline with the CN Tower for the venue, a DNA helix for the team, a bubble for the FAQ and ripples for /apply. Between sections the points flow along a soft arc into the next shape as a light mist. The mouse parts them, the kick and bass push them out, and they go quiet over the text column. Points are capped at a few pixels, so nothing turns into a blurry blob up close.
+- **The particle field** (`src/world/Field.tsx`, shapes in `shapes.ts`). 32,768 points live on the GPU and take a different shape for every section: a galaxy for the hero, an ocean for the idea, clockwork rings for the schedule, rings of sound spreading across the floor of the listening party, rays of light with falling glitter behind the prizes, a skyline with the CN Tower for the venue, a DNA helix for the team, a bubble for the FAQ and ripples for /apply. Between sections the points flow along a soft arc into the next shape as a light mist. The mouse parts them, sounds you trigger push them out, and they go quiet over the text column. Points are capped at a few pixels, so nothing turns into a blurry blob up close.
 - **Things you pass** (`src/world/Drifters.tsx`). A handful of pearl and violet shapes per flight. At rest they're out of sight; as you scroll they come out of the haze and slide past on the right, never across the text. On phones only the ones flying close by show.
 - **Dust and speed lines.** Fine dust hangs along the whole path, and thin violet streaks appear only while you're moving, longer the faster you scroll.
+- **A frosted veil behind the words.** On wide screens each section's text column has a soft, edgeless patch of frosted haze behind it (`backdrop-filter`, feathered with a mask), so the 3D behind the text is blurred and lifted and the words stand clear. It fades out at every edge, so it never reads as a card.
 - **Text drifting off.** As each line of text reaches the nav it blurs, fades and lifts away instead of being cut off by the bar (CSS scroll-driven animation, in browsers that support it; off with `prefers-reduced-motion`).
 
 Text and 3D never overlap: on wide screens the text sits in the left column and the scene on the right. On phones each section has an empty `.stage__art` slot right under its headline, and the world moves that section's scene into the slot so it scrolls with the page.
@@ -41,26 +42,26 @@ Text and 3D never overlap: on wide screens the text sits in the left column and 
 | Section        | Station (`src/world/stations/`) | What you can do with it                                                                                           |
 | -------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | **Hero**       | `Studio`                         | Studio gear floating in zero gravity. Grab a piece (it lifts and lights up), steer it around and let go to give it a gentle glide. Tap one to hear it. |
-| **The idea**   | `Waves`                          | A field of equaliser bars rolling like the sea. They swell under the mouse, ripple where you click, and kick with the beat. |
+| **The idea**   | `Waves`                          | A field of equaliser bars rolling like the sea. They swell under the mouse and ripple where you click. |
 | **Schedule**   | `Dial`                           | A 24-hour clock. The violet arc follows the agenda row you're on; click any hour on the dial to jump the agenda there. |
-| **Listen**     | `Turntable`                      | A turntable in a dark room, ringed by a 72-bar spectrum analyser that dances to the beat. Pick a record from the crate, tap the vinyl to play, grab it and drag to scratch. |
-| **Prizes**     | `Awards`                         | Framed gold, platinum and violet records. Hover one to take it off the wall, click to spin it.                    |
+| **Listening party** | `Turntable`                 | A cream turntable alone under a spotlight in a dark room: a soft beam with slowly drifting shafts and dust turning in it, a pool of light on the floor and a real soft shadow under the deck. Drag the record to spin it. |
+| **Prizes**     | `Awards`                         | Three paper-white plinths (grand prize in the middle, craft and genre either side), each with a gold, platinum or violet award record floating above it under its own soft beam, with real soft shadows. Hover a record to lift it, click to spin it. |
 | **Venue**      | `VenueStation`                   | A diorama of the floor. Drag to turn it; click a pin (or a zone in the list) to fly in.                           |
 | **Team**       | `Portrait`                       | A polaroid that flips over when clicked, and a guitar you can strum.                                              |
 | **FAQ / 404**  | `Orbs`                           | Liquid metal: blobs that drift and melt into each other (marching cubes). One follows the mouse, so you can pull a drop out of the pool; click for a note. |
 | **/apply**     | `Needle`                         | A turntable whose tonearm moves across the record as you answer each question. It spins up when you send.         |
 
-Stations mount as the camera approaches and unmount once it has flown well past, so only one or two are ever drawn. On phones the scenes don't fly: each one, and its particle shape, rides along in its section's slot. With `prefers-reduced-motion` on, the camera jumps quickly between stations and the particles stop drifting and reacting to the mouse and beat.
+Stations mount as the camera approaches and unmount once it has flown well past, so only one or two are ever drawn. On phones the scenes don't fly: each one, and its particle shape, rides along in its section's slot. With `prefers-reduced-motion` on, the camera jumps quickly between stations and the particles stop drifting and reacting to the mouse.
 
 **Adding a station:** write a component that takes `{ index, near }` (do no per-frame work when `near` is false), register it in `STATIONS` in `World.tsx` with a backdrop colour, and put `data-station="yourname"` on a section, with a `<div className="stage__art" aria-hidden />` slot under its headline for phones. Build it as if the camera were 10 units in front of it; `useSide()` in `src/world/frame.ts` tells you where the right-hand spot is on this screen. Ignore clicks on page UI with `fromUi(e)`.
 
 ## The pages
 
-- **Home (`/`)** has everything: hero, about, schedule, listen, prizes, venue, team and FAQ. The nav links jump to each section and highlight the one you're on.
+- **Home (`/`)** has everything: hero, about, schedule, the listening party, prizes, venue, team and FAQ. The nav links jump to each section and highlight the one you're on.
 - **Apply (`/apply`)** is one question at a time: name, email, role, genres, experience, a link (optional) and a note (optional). Enter (or a number key on the multiple-choice questions) moves on. Afterwards you get a downloadable producer pass.
 - **404** is "Track not found".
 
-The beat keeps playing across pages, and the 3D scenes react to it: the speaker cone pumps, the equaliser field kicks, guitar strings vibrate, the people in the venue bob their heads, and the violet dot after the hero title pulses on the kick.
+There's no background music: sound only plays when you touch something (tap an instrument in the hero, strum the guitar, poke the FAQ blob), and the scenes react to those sounds.
 
 ## Receiving applications
 
@@ -94,7 +95,6 @@ All the copy lives in `src/data/`. Search the project for `TODO` to find every p
 | `src/data/faq.ts`      | FAQ questions and one-line answers                                                                       |
 | `src/data/venue.ts`    | Zone descriptions and the "Good to know" notes (`VENUE_NOTES`)                                           |
 | `src/data/about.ts`    | The "The idea" notes, one short line each                                                                |
-| `src/data/records.ts`  | Label colours of the records in the listening room                                                       |
 
 **House style:** no cards or boxes anywhere. Every section is a headline, then short notes (`ul.notes`, one line each) and a subhead or two. Keep new copy that short.
 
@@ -102,7 +102,7 @@ All the copy lives in `src/data/`. Search the project for `TODO` to find every p
 
 Warm off-white paper, near-black ink and one **violet** signal colour (`#6A4CFF`). Headlines are set in **Geist**, with one word in **Instrument Serif** italic for a bit of personality; small labels use **Geist Mono**. The fonts are self-hosted through fontsource, so there are no requests to Google Fonts.
 
-All the colours, spacing and radii are CSS variables at the top of `src/styles/global.css`. To re-skin the site, change `--accent` there, `VIOLET` in `src/world/frame.ts` and `accent` in `src/three/instruments/palette.ts`. The listening room uses `.section--dark`, which flips the ink colours.
+All the colours, spacing and radii are CSS variables at the top of `src/styles/global.css`. To re-skin the site, change `--accent` there, `VIOLET` in `src/world/frame.ts` and `accent` in `src/three/instruments/palette.ts`. The listening party uses `.section--dark`, which flips the ink colours.
 
 ## The physics hero
 
@@ -142,7 +142,7 @@ function Trumpet() {
 ## How the audio works
 
 - **`src/audio/engine.ts`:** a Tone.js engine with every voice synthesized (membrane kick, noise snare/hats, FM keys, pluck, mono lead, a "vox" formant synth, and a filtered-noise voice for scratching). It's code-split and only loads on the first click, so it never blocks the page.
-- **`src/store/jam.ts`:** the beat: tracks, steps, BPM, swing and the four presets that appear as records in the listening room.
+- **`src/store/jam.ts`:** the sequencer state behind the engine (tracks, steps, BPM, swing and presets). Nothing on the site starts the beat any more; it's kept so a beat can come back without rewiring the engine.
 - **`src/audio/bus.ts`:** every note that plays is broadcast on a tiny event bus, synced to the audio clock. 3D objects subscribe through `usePulse()` (`src/three/usePulse.ts`) to bounce, glow or wobble on specific sounds.
 
 ## Project layout
@@ -153,16 +153,16 @@ src/
                     api/apply/route.ts (receives applications) and not-found.tsx
   views/            The page components those routes render (Home, Apply, NotFound)
   components/       Nav, Footer and SiteShell (the 3D world, nav and footer that stay between pages)
-  sections/         Home page sections (hero, about, schedule, listen, prizes, venue, team, faq)
+  sections/         Home page sections (hero, about, schedule, listening party, prizes, venue, team, faq)
   world/            The 3D world: World.tsx (flight, bands, lighting), path.ts, Field.tsx +
                     shapes.ts (particles), Drifters.tsx, store.ts, frame.ts
   world/stations/   One scene per section
-  world/parts/      Pieces shared by stations: turntable deck, record, venue diorama
-  three/            Shared 3D helpers: materials, canvas textures, beat pulse
+  world/parts/      Pieces shared by stations: turntable deck, record, light cone, venue diorama
+  three/            Shared 3D helpers: materials, canvas textures, sound pulse
   three/instruments/  The procedural instruments and their palette
   apply/            Producer pass drawing
   audio/            Tone.js engine, sound list, trigger bus
-  store/            The beat store (zustand)
+  store/            The sequencer store (zustand)
   data/             All the copy: edit these
   styles/           Theme tokens and utility classes
 ```

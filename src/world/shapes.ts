@@ -5,7 +5,8 @@
  *
  * w says how a point moves on its own: 0 = still, 1.x = a rolling wave
  * across the shape, 2.x = ripples out from the centre, 3.x = breathing in
- * and out. The fraction is how strongly.
+ * and out, 4.x = falling (and wrapping back to the top). The fraction is how
+ * strongly.
  */
 
 export const FIELD_W = 256
@@ -82,54 +83,42 @@ const clockwork: Gen = (out, rnd) => {
   }
 }
 
-/** Listen: a record, thirty-odd grooves spiralling in to the label. */
-const vinyl: Gen = (out, rnd) => {
+/**
+ * Listening party: rings of sound spreading slowly across the floor around
+ * the deck, and a few specks of dust hanging in the dark above.
+ */
+const haze: Gen = (out, rnd) => {
   for (let i = 0; i < FIELD_N; i++) {
-    const u = rnd()
-    const r = 1.3 + u * 4.4
-    const a = u * TAU * 34 + gauss(rnd) * 0.02
-    const groove = gauss(rnd) * 0.02
-    if (i % 12 === 0) {
-      // the label
-      const lr = Math.sqrt(rnd()) * 1.05
-      const la = rnd() * TAU
-      put(out, i, Math.cos(la) * lr, 0.02, Math.sin(la) * lr)
+    if (i % 3 === 0) {
+      put(out, i, gauss(rnd) * 7, rnd() * 6 - 1, gauss(rnd) * 3, 3.1)
       continue
     }
-    put(out, i, Math.cos(a) * (r + groove), gauss(rnd) * 0.015, Math.sin(a) * (r + groove), 2.25)
+    const ring = Math.floor(rnd() * 12)
+    const r = 2.2 + ring * 0.42 + gauss(rnd) * 0.04
+    const a = rnd() * TAU
+    put(out, i, Math.cos(a) * r, -0.3, Math.sin(a) * r, 2.5)
   }
 }
 
-/** Prizes: a trophy, turning on its base, with a few sparks around it. */
-const trophy: Gen = (out, rnd) => {
-  // radius of the cup's outline at height h (0 = foot, 1 = rim)
-  const profile = (h: number) => {
-    if (h < 0.06) return 1.7
-    if (h < 0.1) return 1.7 - ((h - 0.06) / 0.04) * 1.1
-    if (h < 0.42) return 0.42 + Math.sin(((h - 0.1) / 0.32) * Math.PI) * 0.12
-    const c = (h - 0.42) / 0.58
-    return 0.5 + Math.sqrt(c) * 2.3
-  }
+/**
+ * Prizes: soft rays of light fanning out behind the winners (built flat and
+ * stood up by the tilt, so the spin turns it like a slow sunburst), with a
+ * little glitter falling through it.
+ */
+const rays: Gen = (out, rnd) => {
+  const RAYS = 26
   for (let i = 0; i < FIELD_N; i++) {
-    const k = i % 20
-    if (k === 0) {
-      // sparks
-      const a = rnd() * TAU
-      const r = 3 + rnd() * 3.5
-      put(out, i, Math.cos(a) * r, (rnd() - 0.4) * 8, Math.sin(a) * r, 3.6)
-    } else if (k < 3) {
-      // handles
-      const s = k === 1 ? 1 : -1
-      const t = rnd() * Math.PI
-      const hx = s * (2.3 + Math.sin(t) * 1.1)
-      const hy = 0.6 + Math.cos(t) * 1.2
-      put(out, i, hx + gauss(rnd) * 0.05, hy + gauss(rnd) * 0.05, gauss(rnd) * 0.08)
-    } else {
-      const h = rnd()
-      const r = profile(h)
-      const a = rnd() * TAU
-      put(out, i, Math.cos(a) * r, h * 7 - 3.6, Math.sin(a) * r)
+    if (i % 5 === 0) {
+      // glitter, drifting down
+      // (shape z ends up as screen height once the tilt stands the rays up)
+      put(out, i, (rnd() - 0.5) * 10, (rnd() - 0.5) * 4, rnd() * 9 - 4.5, 4.5 + rnd() * 0.4)
+      continue
     }
+    const ray = Math.floor(rnd() * RAYS)
+    const d = 1.2 + Math.pow(rnd(), 1.7) * 5
+    // each ray widens a little as it goes out
+    const a = (ray / RAYS) * TAU + gauss(rnd) * (0.012 + d * 0.006)
+    put(out, i, Math.cos(a) * d, gauss(rnd) * 0.04, Math.sin(a) * d, 3.05)
   }
 }
 
@@ -239,6 +228,10 @@ export type ShapeDef = {
   /** distance from the camera */
   depth: number
   y: number
+  /** for 'side': how far right, as a share of the half-width (default 0.44) */
+  right?: number
+  /** how strongly it shows (default 1) */
+  alpha?: number
 }
 
 /** One shape per station name, in the order they're packed into the texture. */
@@ -246,8 +239,8 @@ export const SHAPES: Record<string, ShapeDef> = {
   studio: { gen: galaxy, tilt: 1.12, spin: 0.035, place: 'centre', depth: 22, y: -0.6 },
   waves: { gen: ocean, tilt: 0.32, spin: 0, place: 'wide', depth: 15, y: -3.1 },
   dial: { gen: clockwork, tilt: 1.28, spin: 0.05, place: 'side', depth: 16, y: 0 },
-  turntable: { gen: vinyl, tilt: 1.02, spin: 0.45, place: 'side', depth: 16, y: -0.4 },
-  awards: { gen: trophy, tilt: 0.1, spin: 0.3, place: 'side', depth: 17, y: 0.2 },
+  turntable: { gen: haze, tilt: 0.42, spin: 0.03, place: 'side', depth: 13, y: -0.9, right: 0.38, alpha: 0.7 },
+  awards: { gen: rays, tilt: 1.5708, spin: 0.04, place: 'side', depth: 18, y: 0.9, right: 0.48, alpha: 0.5 },
   venue: { gen: city, tilt: 0.42, spin: 0.04, place: 'side', depth: 18, y: -0.6 },
   portrait: { gen: helix, tilt: 0.28, spin: 0.35, place: 'side', depth: 16, y: 0 },
   orbs: { gen: sphere, tilt: 0.3, spin: 0.12, place: 'side', depth: 17, y: 0 },

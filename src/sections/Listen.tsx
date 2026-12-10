@@ -1,63 +1,30 @@
-import { PRESETS, useJam } from '../store/jam'
-import { audio } from '../audio'
-import { RECORD_LOOK } from '../data/records'
-import './Listen.css'
 
 /**
- * The listening room: pick a record and it plays on the 3D turntable.
- * Every sound is synthesized live, nothing is streamed.
+ * The listening party, the finale: every song gets played out loud in a dark
+ * room. The 3D side is a turntable under a spotlight.
  */
 export default function Listen() {
-  const playing = useJam((s) => s.playing)
-  const preset = useJam((s) => s.presetName)
-  const loadPreset = useJam((s) => s.loadPreset)
-
-  const choose = (name: string) => {
-    if (name === preset && playing) {
-      void audio.stop()
-      return
-    }
-    loadPreset(name)
-    void audio.start()
-  }
-
   return (
     <section id="listen" className="section stage section--dark" data-station="turntable">
       <div className="wrap">
         <div className="stage__col">
-          <span className="eyebrow reveal">03 · Listen</span>
+          <span className="eyebrow reveal">03 · Listening party</span>
           <h2 className="section-title reveal">
-            Put a <em>record</em> on.
+            Every song gets <em>heard.</em>
           </h2>
           <div className="stage__art" aria-hidden />
           <ul className="notes reveal">
-            <li>Pick a record below.</li>
-            <li>Tap the vinyl to play or stop.</li>
-            <li>Grab it and drag to scratch.</li>
+            <li>Sunday at 11:30 the lights go down.</li>
+            <li>Every submission plays on the big speakers.</li>
+            <li>Songs, snippets, sketches: they all get a turn.</li>
+            <li>Judges score, the crowd votes.</li>
           </ul>
 
-          <h3 className="subhead reveal">The crate</h3>
-          <ol className="crate reveal">
-            {PRESETS.map((p, i) => {
-              const on = p.name === preset && playing
-              return (
-                <li key={p.name}>
-                  <button
-                    className={on ? 'is-on' : ''}
-                    style={{ ['--label' as string]: RECORD_LOOK[p.name]?.color }}
-                    onClick={() => choose(p.name)}
-                    onPointerEnter={audio.preload}
-                    aria-pressed={on}
-                  >
-                    <span className="crate__dot" aria-hidden />
-                    <span className="mono crate__num">{String(i + 1).padStart(2, '0')}</span>
-                    <span>{p.name}</span>
-                    <span className="mono crate__bpm">{on ? 'Playing' : `${p.bpm} bpm`}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
+          <h3 className="subhead reveal">Then the awards</h3>
+          <ul className="notes reveal">
+            <li>Prizes, photos, and a room full of people who now have a song.</li>
+          </ul>
+          <p className="stage__hint">Drag the record to give it a spin</p>
         </div>
       </div>
     </section>

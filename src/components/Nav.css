@@ -41,7 +41,7 @@
   gap: 24px;
 }
 
-/* logo: a tiny record that spins while the beat plays */
+/* logo: a tiny record */
 .nav__logo {
   display: inline-flex;
   align-items: center;
@@ -59,9 +59,6 @@
   background:
     radial-gradient(circle, var(--accent) 0 26%, transparent 27%),
     repeating-radial-gradient(circle, #141414 0 1.5px, #2a2a2a 1.5px 3px);
-}
-.nav__disc.is-spinning {
-  animation: spin 1.8s linear infinite;
 }
 
 .nav__links {
@@ -91,91 +88,6 @@
   align-items: center;
   gap: 10px;
   justify-self: end;
-}
-
-/* now playing: the site-wide beat */
-.nowplaying {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 14px 4px 4px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  height: 38px;
-}
-.nowplaying__btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 0;
-  background: var(--ink);
-  color: var(--bg);
-  display: grid;
-  place-items: center;
-  transition: background 0.2s;
-}
-.nowplaying.is-playing .nowplaying__btn {
-  background: var(--accent);
-  color: #fff;
-}
-.nowplaying__btn svg {
-  width: 11px;
-  height: 11px;
-}
-.nowplaying__meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-}
-.nowplaying__eq {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 12px;
-}
-.nowplaying__eq i {
-  width: 2px;
-  height: 3px;
-  background: var(--ink-3);
-  border-radius: 1px;
-}
-.nowplaying.is-playing .nowplaying__eq i {
-  background: var(--accent);
-  animation: eq 0.9s ease-in-out infinite alternate;
-}
-.nowplaying__eq i:nth-child(2) {
-  animation-delay: -0.3s !important;
-}
-.nowplaying__eq i:nth-child(3) {
-  animation-delay: -0.6s !important;
-}
-.nowplaying__eq i:nth-child(4) {
-  animation-delay: -0.15s !important;
-}
-@keyframes eq {
-  from {
-    height: 3px;
-  }
-  to {
-    height: 12px;
-  }
-}
-.nowplaying__text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-  font-size: 11px;
-}
-.nowplaying__label {
-  color: var(--ink-3);
-  font-size: 9.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.nowplaying__title {
-  color: var(--ink);
-  white-space: nowrap;
 }
 
 .nav__burger {
@@ -235,12 +147,6 @@
   .nav__link {
     padding: 8px 10px;
   }
-  .nowplaying__text {
-    display: none;
-  }
-  .nowplaying {
-    padding-right: 10px;
-  }
 }
 @media (max-width: 1020px) {
   .nav__bar {
@@ -252,13 +158,5 @@
   }
   .nav__burger {
     display: flex;
-  }
-}
-@media (max-width: 480px) {
-  .nowplaying__text {
-    display: none;
-  }
-  .nowplaying {
-    padding-right: 10px;
   }
 }

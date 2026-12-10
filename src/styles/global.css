@@ -283,6 +283,39 @@ body.is-pointing {
 .stage__col {
   width: min(100%, 520px, 44vw);
 }
+
+/* A veil of frosted haze behind the words on wide screens: whatever the 3D
+   world is doing back there gets softly blurred and lifted, so the text
+   stands clear of it. It has no edges, only a slow fade, so it never reads
+   as a card. */
+@media (min-aspect-ratio: 9/10) {
+  .has-world .stage__col {
+    position: relative;
+    isolation: isolate;
+  }
+  .has-world .stage__col::before {
+    content: '';
+    position: absolute;
+    inset: -88px -120px -88px -96px;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--veil, rgba(255, 255, 255, 0.38));
+    -webkit-backdrop-filter: blur(16px) saturate(1.15);
+    backdrop-filter: blur(16px) saturate(1.15);
+    --fade: 110px;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent),
+      linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent),
+      linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    mask-composite: intersect;
+  }
+  .section--dark {
+    --veil: rgba(18, 17, 23, 0.5);
+  }
+}
 .stage__art {
   display: none;
 }

@@ -29,8 +29,6 @@ type Item = {
   /** collision boxes in model units (before scale) */
   boxes: Box[]
   sound?: SoundId
-  /** the record starts/stops the site-wide beat instead of playing one sound */
-  toggle?: boolean
   /** shown on small screens too */
   mobile?: boolean
 }
@@ -38,7 +36,7 @@ type Item = {
 const ITEMS: Item[] = [
   { key: 'keys', el: <Keyboard />, at: [-0.66, 0.62, -0.8], rot: [0.75, 0.35, -0.1], scale: 0.62, boxes: [{ half: [1.7, 0.27, 0.78], at: [0, 0.08, 0] }], sound: 'chord', mobile: true },
   { key: 'mic', el: <Mic />, at: [-0.36, 0.78, -2.4], rot: [0.15, 0, -0.4], scale: 0.55, boxes: [{ half: [0.55, 1.32, 0.55], at: [0, -0.22, 0] }], sound: 'vox' },
-  { key: 'vinyl', el: <Vinyl />, at: [0.66, 0.6, -1.4], rot: [0.12, -0.42, 0.1], scale: 0.66, boxes: [{ half: [1.48, 1.05, 0.15], at: [0.07, 0, -0.03] }], toggle: true, mobile: true },
+  { key: 'vinyl', el: <Vinyl />, at: [0.66, 0.6, -1.4], rot: [0.12, -0.42, 0.1], scale: 0.66, boxes: [{ half: [1.48, 1.05, 0.15], at: [0.07, 0, -0.03] }], sound: 'clap', mobile: true },
   { key: 'speaker', el: <Speaker />, at: [0.9, -0.06, -1.8], rot: [0.04, -0.5, 0.06], scale: 0.72, boxes: [{ half: [0.7, 1.12, 0.62] }], sound: 'bass', mobile: true },
   {
     key: 'guitar',
@@ -313,8 +311,7 @@ function Floater({
   })
 
   const play = () => {
-    if (item.toggle) audio.toggle()
-    else if (item.sound) audio.play(item.sound, 0.9)
+    if (item.sound) audio.play(item.sound, 0.9)
     const b = rb.current
     if (b) {
       const m = b.mass()

@@ -105,21 +105,6 @@
 .hero__ctas .btn:not(.btn--primary):hover {
   background: var(--ink);
 }
-.hero__play {
-  width: 0;
-  height: 0;
-  border-left: 8px solid currentColor;
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-}
-.hero__play.is-on {
-  width: 9px;
-  height: 9px;
-  border: 0;
-  background: var(--accent);
-  border-radius: 2px;
-}
-
 .hero__hint {
   position: absolute;
   left: 0;
