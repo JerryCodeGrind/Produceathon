@@ -183,13 +183,13 @@ export default function Awards({ near }: StationProps) {
     const r = root.current
     if (!near || !r) return
     const k = Math.min(1, Math.min(rawDt, 1 / 30) * 2)
-    r.rotation.y += (-0.3 + state.pointer.x * 0.12 - r.rotation.y) * k
+    r.rotation.y += (-0.3 * side.dir + state.pointer.x * 0.12 - r.rotation.y) * k
     r.rotation.x += (0.16 - state.pointer.y * 0.05 - r.rotation.x) * k
   })
 
   return (
     <group position={[side.x, side.y - 0.1, 0]} scale={side.s * (side.portrait ? 1.05 : 1.12)}>
-      <group ref={root} rotation={[0.16, -0.3, 0]}>
+      <group ref={root} rotation={[0.16, -0.3 * side.dir, 0]}>
         <primitive object={target} position={[0, FLOOR + 1, 0]} />
         <spotLight
           ref={key}

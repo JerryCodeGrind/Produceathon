@@ -69,9 +69,9 @@ function List({ items, detail }: { items: Prize[]; detail?: boolean }) {
 }
 
 /** Six big prizes, then the smaller ones, all as plain lists. */
-export default function Prizes() {
+export default function Prizes({ flip }: { flip?: boolean }) {
   return (
-    <section id="prizes" className="section stage" data-station="awards">
+    <section id="prizes" className={`section stage ${flip ? 'stage--flip' : ''}`} data-station="awards">
       <div className="wrap">
         <div className="stage__col">
           <span className="eyebrow reveal">04 · Prizes</span>
@@ -79,17 +79,21 @@ export default function Prizes() {
             Ways to <em>win.</em>
           </h2>
           <div className="stage__art" aria-hidden />
-          <p className="prizes__lede reveal">Every song is eligible for every prize.</p>
+          <p className="lede reveal">Every song is eligible for every prize.</p>
 
           <h3 className="subhead reveal">The big six</h3>
           <List items={TRACKS} detail />
 
-          <h3 className="subhead reveal">For one great part</h3>
+          <h3 className="subhead reveal">
+            Craft prizes <span className="quiet">· for one great part</span>
+          </h3>
           <List items={CRAFT} />
 
-          <h3 className="subhead reveal">For every genre</h3>
+          <h3 className="subhead reveal">
+            Genre prizes <span className="quiet">· one for each</span>
+          </h3>
           <List items={GENRES} />
-          <p className="stage__hint">Click a frame to spin its record</p>
+          <p className="stage__hint">Hover a record to lift it · click to spin it</p>
         </div>
       </div>
     </section>

@@ -4,19 +4,19 @@ import { useWorld } from '../world/store'
 import './Venue.css'
 
 /** The venue: where, the zones (each one flies the 3D model in), and the practical bits. */
-export default function Venue() {
+export default function Venue({ flip }: { flip?: boolean }) {
   const zoneId = useWorld((s) => s.zone)
   const setZone = useWorld((s) => s.setZone)
 
   return (
-    <section id="venue" className="section stage" data-station="venue">
+    <section id="venue" className={`section stage ${flip ? 'stage--flip' : ''}`} data-station="venue">
       <div className="wrap">
         <div className="stage__col">
           <span className="eyebrow reveal">05 · Venue</span>
           <h2 className="section-title reveal">
             A floor full of <em>music makers.</em>
           </h2>
-          <p className="venue__where reveal">
+          <p className="lede reveal">
             {EVENT.venue.name}, {EVENT.venue.address.replace(', Toronto, ON', '')}
             {!EVENT.venue.confirmed && <span className="quiet"> (TBC)</span>}
           </p>

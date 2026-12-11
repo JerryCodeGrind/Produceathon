@@ -1,202 +1,261 @@
+/* The application page: a plain, roomy form, like any hackathon portal. */
 .apply {
-  display: flex;
-  align-items: center;
-  padding-top: 110px;
+  position: relative;
+  min-height: 100svh;
+  padding: clamp(120px, 16vh, 168px) 0 clamp(80px, 12vh, 140px);
 }
 .apply__col {
-  min-height: 440px;
+  width: min(100%, 680px);
+  margin: 0 auto;
 }
 
-/* every screen slides in fresh */
-.apply__screen {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  animation: applyIn 0.5s var(--ease-out);
+.apply__title {
+  margin: 20px 0 0;
+  font-size: clamp(44px, 5.6vw, 72px);
+  letter-spacing: -0.05em;
+}
+.apply__facts {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: 8px 40px;
+  margin: 30px 0 0;
+}
+.apply__facts dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+.apply__facts dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+/* the form itself sits on a sheet of paper */
+.apply__panel {
+  margin-top: 40px;
+  padding: clamp(24px, 4vw, 40px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  animation: applyIn 0.5s var(--ease-out) both;
 }
 @keyframes applyIn {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
 }
-
-.apply__title {
-  margin: 18px 0 0;
-  font-size: clamp(48px, 6.4vw, 88px);
-  letter-spacing: -0.055em;
-}
-.apply__lede {
-  margin-top: 22px;
-  max-width: 42ch;
-  font-size: 18px;
-  color: var(--ink-2);
-}
-.apply__lede strong {
-  color: var(--ink);
-  font-weight: 500;
-}
-.apply__start {
-  margin-top: 36px;
-}
-
-.apply__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-.apply__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
+.apply__required {
+  margin-bottom: 22px;
+  font-size: 13px;
   color: var(--ink-3);
-  transition: color 0.2s;
 }
-.apply__back:hover {
+.apply__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
+}
+
+/* ── fields ─────────────────────────────────────────── */
+.apply__pair + .field {
+  margin-top: 22px;
+}
+.field__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+.apply__pair + .field .field__label {
+  font-size: clamp(20px, 2vw, 24px);
+  letter-spacing: -0.025em;
+  margin-bottom: 12px;
+}
+.field__star {
+  margin-left: 2px;
+  color: var(--accent);
+  font-size: 0.7em;
+}
+.field__input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: #fff;
   color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
-.apply__count {
+.field__input:hover {
+  border-color: rgba(20, 20, 20, 0.32);
+}
+.field__input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.field__input--area {
+  height: auto;
+  min-height: 148px;
+  padding: 12px 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.field.has-error .field__input {
+  border-color: #c4374b;
+}
+.field.has-error .field__input:focus {
+  box-shadow: 0 0 0 4px rgba(196, 55, 75, 0.12);
+}
+.field__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-top: 8px;
+  min-height: 20px;
+}
+.field__note,
+.field__error {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.field__note {
+  color: var(--ink-3);
+  font-style: italic;
+}
+.field__note span {
+  margin-right: 2px;
+  color: var(--accent);
+  font-style: normal;
+}
+.field__error {
+  color: #c4374b;
+}
+.field__count {
+  flex: none;
   font-size: 12px;
   color: var(--ink-3);
 }
-.apply__bar {
-  height: 3px;
-  border-radius: 3px;
-  background: var(--line);
-  overflow: hidden;
-  margin-bottom: clamp(40px, 6vh, 64px);
+.field__count.is-near {
+  color: #b7791f;
 }
-.apply__bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
-  transition: width 0.5s var(--ease-out);
-}
-
-.apply__q {
-  font-size: clamp(30px, 3.4vw, 44px);
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-}
-.apply__hint {
-  margin-top: 12px;
-  color: var(--ink-2);
-}
-.apply__field {
-  width: 100%;
-  margin-top: 30px;
-}
-
-.apply__input {
-  width: 100%;
-  padding: 10px 0 12px;
-  border: 0;
-  border-bottom: 2px solid var(--line-2);
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: clamp(22px, 2.2vw, 28px);
-  letter-spacing: -0.02em;
-  outline: none;
-  transition: border-color 0.2s;
-}
-.apply__input::placeholder {
-  color: var(--ink-3);
-  opacity: 0.6;
-}
-.apply__input:focus {
-  border-color: var(--accent);
-}
-.apply__textarea {
-  resize: vertical;
-  min-height: 120px;
-  font-size: 20px;
-  line-height: 1.45;
-}
-
-.apply__choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 32px;
-}
-.apply__choices--list {
-  grid-template-columns: 1fr;
-}
-/* plain text rows, like the zone list on the home page */
-.apply__choice {
-  display: grid;
-  grid-template-columns: 30px 1fr auto;
-  align-items: baseline;
-  width: 100%;
-  padding: 7px 0;
-  text-align: left;
-  font-size: clamp(19px, 1.55vw, 22px);
-  line-height: 1.38;
-  letter-spacing: -0.018em;
-  transition: color 0.2s;
-}
-.apply__key {
-  font-size: 0.66em;
-  color: var(--ink-3);
-}
-.apply__choice:hover,
-.apply__choice.is-on,
-.apply__choice.is-on .apply__key {
-  color: var(--accent);
-}
-.apply__choice svg {
-  align-self: center;
-}
-
-.apply__error {
-  margin-top: 14px;
-  font-size: 14.5px;
+.field__count.is-over {
   color: #c4374b;
 }
 
-.apply__row {
+/* ── send ───────────────────────────────────────────── */
+.apply__send {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 12px 18px;
-  margin-top: 32px;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
 }
-.apply__row .btn[disabled] {
+.apply__fine {
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.apply__send .btn[disabled] {
   opacity: 0.6;
   cursor: progress;
 }
-.apply__enter {
+.apply__failed {
+  margin-top: 14px;
+  font-size: 14px;
+  color: #c4374b;
+}
+
+/* ── submitted ──────────────────────────────────────── */
+.apply__status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.apply__status span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.apply__done-title {
+  margin-top: 22px;
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -0.035em;
+}
+.apply__done-text {
+  margin-top: 14px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.apply__done-text strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.apply__answer {
+  margin: 14px 0 0;
+  padding: 2px 0 2px 18px;
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 22px;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.apply__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 32px;
+}
+.apply__again {
+  font-size: 14px;
   color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.apply__again:hover {
+  color: var(--ink);
 }
 
-.apply__pass {
-  width: min(240px, 60vw);
-  height: auto;
-  margin-top: 30px;
-  border-radius: 14px;
-  box-shadow: var(--shadow-soft);
-  transform: rotate(-3deg);
-}
-
-@media (max-width: 560px) {
-  .apply__choices {
+@media (max-width: 640px) {
+  .apply__facts {
+    grid-template-columns: repeat(2, auto);
+  }
+  .apply__pair {
     grid-template-columns: 1fr;
   }
-  .apply__enter {
-    display: none;
+  .apply__pair .field + .field {
+    margin-top: 18px;
+  }
+  .apply__send .btn {
+    width: 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .apply__screen {
+  .apply__panel {
     animation: none;
   }
 }

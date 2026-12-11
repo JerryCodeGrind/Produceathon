@@ -39,7 +39,7 @@ export const TRACKS: Prize[] = [
   {
     name: 'One Take',
     icon: 'CircleDot',
-    desc: 'Recorded live in a single pass. No do-overs.',
+    desc: 'Recorded live in a single pass. No do‑overs.',
     prize: 'TBA',
   },
   {

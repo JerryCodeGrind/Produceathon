@@ -13,10 +13,6 @@ type WorldStore = {
   /** an hour someone clicked on the 3D dial; the agenda highlights the closest item */
   picked: number | null
   pick: (hour: number | null) => void
-  /** apply form: 0..1 progress and whether it was sent */
-  progress: number
-  done: boolean
-  setProgress: (progress: number, done?: boolean) => void
 }
 
 export const useWorld = create<WorldStore>((set) => ({
@@ -26,9 +22,6 @@ export const useWorld = create<WorldStore>((set) => ({
   setFocus: (focus) => set({ focus }),
   picked: null,
   pick: (picked) => set({ picked }),
-  progress: 0,
-  done: false,
-  setProgress: (progress, done = false) => set({ progress, done }),
 }))
 
 /**

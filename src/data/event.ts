@@ -23,8 +23,8 @@ export const EVENT = {
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=620+King+St+W+Toronto+ON',
   },
 
-  // TODO: real contact
+  // TODO: real contact. The footer only shows Instagram and Discord once they're filled in.
   contactEmail: 'hello@example.com',
-  instagram: 'https://instagram.com/',
-  discord: 'https://discord.com/',
-} as const
+  instagram: '', // e.g. 'https://instagram.com/produceathon'
+  discord: '', // e.g. 'https://discord.gg/…'
+}

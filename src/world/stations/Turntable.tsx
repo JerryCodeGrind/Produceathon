@@ -267,7 +267,7 @@ export default function Turntable({ index, near }: StationProps) {
     }
     if (root.current) {
       // the whole set turns a touch toward the mouse
-      root.current.rotation.y += (-0.42 + state.pointer.x * 0.1 - root.current.rotation.y) * Math.min(1, dt * 2)
+      root.current.rotation.y += (-0.42 * side.dir + state.pointer.x * 0.1 - root.current.rotation.y) * Math.min(1, dt * 2)
       root.current.rotation.x += (0.5 - state.pointer.y * 0.05 - root.current.rotation.x) * Math.min(1, dt * 2)
     }
   })
@@ -275,8 +275,8 @@ export default function Turntable({ index, near }: StationProps) {
   return (
     <group position={[side.x, side.y - 0.25, 0]} scale={side.s * (side.portrait ? 0.92 : 0.84)}>
       {/* a faint violet rim from behind, so the deck's edges read against the dark */}
-      <pointLight position={[-3.5, 2.5, -4]} color={VIOLET} intensity={14} distance={12} decay={2} />
-      <group ref={root} rotation={[0.5, -0.42, 0]}>
+      <pointLight position={[-3.5 * side.dir, 2.5, -4]} color={VIOLET} intensity={14} distance={12} decay={2} />
+      <group ref={root} rotation={[0.5, -0.42 * side.dir, 0]}>
         <Spotlight near={near} height={side.portrait ? 4.6 : 7.5} />
         <group ref={deck}>
           <Deck

@@ -25,6 +25,24 @@
 .hero__content button {
   pointer-events: auto;
 }
+/* a soft clearing behind the words: the galaxy blurs and fades as it passes
+   under them, with no edge to see */
+.hero__content::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(1100px, 92vw);
+  height: 440px;
+  transform: translate(-50%, -42%);
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(244, 243, 240, 0.7), rgba(244, 243, 240, 0.35) 60%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent);
+  mask-image: radial-gradient(closest-side, #000 45%, transparent);
+}
 
 .hero__meta {
   display: flex;

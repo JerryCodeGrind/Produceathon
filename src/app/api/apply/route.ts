@@ -1,7 +1,8 @@
-import { validate } from '../../../data/apply'
+import { QUESTION, validate } from '../../../data/apply'
 
 /**
- * Receives applications from /apply.
+ * Receives applications from /apply: { name, email, why }, where `why` is
+ * the answer to the one question on the form.
  *
  * Set APPLY_WEBHOOK_URL to any endpoint that accepts a JSON POST (Zapier, Make,
  * n8n, a Google Apps Script web app, your own server…) and every application
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
 
   const result = validate(body)
   if (!result.ok) return Response.json({ ok: false, error: result.error }, { status: 400 })
-  const application = { ...result.app, submittedAt: new Date().toISOString() }
+  const application = { ...result.app, question: QUESTION, submittedAt: new Date().toISOString() }
 
   const hook = process.env.APPLY_WEBHOOK_URL
   if (hook) {

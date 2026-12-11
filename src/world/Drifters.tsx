@@ -20,12 +20,12 @@ const PER_FLIGHT = 7
 /**
  * A few pearl and violet shapes that you pass on the way from one section to
  * the next. While you read they wait far ahead, out of sight; as you scroll
- * they come out of the haze, grow and slide past on the right, never across
- * the text. They're placed around the camera rather than in the world, so
- * every flight gets the same calm handful.
+ * they come out of the haze, grow and slide past on the side where the next
+ * section's scene will be, away from its text. They're placed around the
+ * camera rather than in the world, so every flight gets the same calm handful.
  */
-export default function Drifters({ count }: { count: number }) {
-  const path = usePath(count)
+export default function Drifters({ sides }: { sides: number[] }) {
+  const path = usePath(sides.length)
   const kinds = useMemo(
     () => [
       { geo: new THREE.SphereGeometry(0.55, 48, 32), color: '#F7F5FF' },
@@ -42,7 +42,7 @@ export default function Drifters({ count }: { count: number }) {
       out[j % kinds.length].push({
         // when, during a flight, it passes the camera (spread out so they never bunch up)
         phase: 0.48 + ((j + 0.2 + rnd() * 0.6) / PER_FLIGHT) * 0.46,
-        // always to the right of the camera, so it slides off the right edge
+        // off to one side of the camera, so it slides off that edge
         x: 3.3 + rnd() * 4.6,
         y: (j % 2 ? 1 : -1) * (0.6 + rnd() * 3),
         rot: new THREE.Euler(rnd() * 6, rnd() * 6, rnd() * 6),
@@ -64,6 +64,8 @@ export default function Drifters({ count }: { count: number }) {
     else base.set(0, 0, CAM_DIST)
     const frac = t - Math.floor(t)
     const portrait = size.width / size.height < 0.9
+    // the side of the section you're flying to (they're all out of sight when this switches)
+    const dir = sides[Math.min(n - 1, Math.floor(t) + 1)] ?? 1
 
     items.forEach((list, k) => {
       const mesh = meshes.current[k]
@@ -80,7 +82,7 @@ export default function Drifters({ count }: { count: number }) {
         if (portrait) sc *= 1 - THREE.MathUtils.smoothstep(d, 12, 22)
         e.set(it.rot.x + it.spin.x * time, it.rot.y + it.spin.y * time, it.rot.z + it.spin.z * time)
         q.setFromEuler(e)
-        p.set(base.x + it.x, base.y + it.y + Math.sin(time * 0.5 + it.bob) * 0.25, base.z - d)
+        p.set(base.x + it.x * dir, base.y + it.y + Math.sin(time * 0.5 + it.bob) * 0.25, base.z - d)
         s.setScalar(Math.max(0.0001, sc))
         m4.compose(p, q, s)
         mesh.setMatrixAt(i, m4)

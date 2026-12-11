@@ -132,7 +132,7 @@ export default function Dial({ near }: StationProps) {
     }
 
     if (root.current) {
-      root.current.rotation.y += (-0.32 + state.pointer.x * 0.2 - root.current.rotation.y) * k * 0.5
+      root.current.rotation.y += (-0.32 * side.dir + state.pointer.x * 0.2 - root.current.rotation.y) * k * 0.5
       root.current.rotation.x += (0.12 - state.pointer.y * 0.15 - root.current.rotation.x) * k * 0.5
       root.current.position.y = side.y + Math.sin(t * 0.7) * 0.06
     }

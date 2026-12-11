@@ -1,8 +1,8 @@
 import { ABOUT } from '../data/about'
 
-export default function About() {
+export default function About({ flip }: { flip?: boolean }) {
   return (
-    <section id="about" className="section stage" data-station="waves">
+    <section id="about" className={`section stage ${flip ? 'stage--flip' : ''}`} data-station="waves">
       <div className="wrap">
         <div className="stage__col">
           <span className="eyebrow reveal">01 · The idea</span>

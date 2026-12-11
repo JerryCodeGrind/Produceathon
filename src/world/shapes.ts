@@ -89,8 +89,8 @@ const clockwork: Gen = (out, rnd) => {
  */
 const haze: Gen = (out, rnd) => {
   for (let i = 0; i < FIELD_N; i++) {
-    if (i % 3 === 0) {
-      put(out, i, gauss(rnd) * 7, rnd() * 6 - 1, gauss(rnd) * 3, 3.1)
+    if (i % 5 === 0) {
+      put(out, i, gauss(rnd) * 6, rnd() * 5 - 1, gauss(rnd) * 2.6, 3.1)
       continue
     }
     const ring = Math.floor(rnd() * 12)
@@ -207,7 +207,7 @@ const sphere: Gen = (out, rnd) => {
   }
 }
 
-/** Apply: ripples spreading out from a speaker cone. */
+/** Apply: ripples spreading slowly across the floor under the form. */
 const ripples: Gen = (out, rnd) => {
   for (let i = 0; i < FIELD_N; i++) {
     const ring = Math.floor(rnd() * 14)
@@ -223,15 +223,17 @@ export type ShapeDef = {
   tilt: number
   /** turns per second about the shape's own up axis, in radians */
   spin: number
-  /** where it sits: behind the scene on the right, in the middle, or wide across */
+  /** where it sits: behind the scene (on its section's side), in the middle, or wide across */
   place: 'side' | 'centre' | 'wide'
   /** distance from the camera */
   depth: number
   y: number
-  /** for 'side': how far right, as a share of the half-width (default 0.44) */
+  /** for 'side': how far out to the side, as a share of the half-width (default 0.44) */
   right?: number
   /** how strongly it shows (default 1) */
   alpha?: number
+  /** false to leave it out on phones (for pages with no scene slot to put it in) */
+  phone?: boolean
 }
 
 /** One shape per station name, in the order they're packed into the texture. */
@@ -244,7 +246,7 @@ export const SHAPES: Record<string, ShapeDef> = {
   venue: { gen: city, tilt: 0.42, spin: 0.04, place: 'side', depth: 18, y: -0.6 },
   portrait: { gen: helix, tilt: 0.28, spin: 0.35, place: 'side', depth: 16, y: 0 },
   orbs: { gen: sphere, tilt: 0.3, spin: 0.12, place: 'side', depth: 17, y: 0 },
-  needle: { gen: ripples, tilt: 1.05, spin: 0.08, place: 'side', depth: 16, y: -0.5 },
+  apply: { gen: ripples, tilt: 0.36, spin: 0.05, place: 'centre', depth: 14, y: -4.4, alpha: 0.5, phone: false },
 }
 export const SHAPE_ORDER = Object.keys(SHAPES)
 

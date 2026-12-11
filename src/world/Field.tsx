@@ -74,6 +74,8 @@ const VERTEX = /* glsl */ `
   uniform vec2 uTurnB;
   uniform float uLeftA;
   uniform float uLeftB;
+  uniform float uDirA;
+  uniform float uDirB;
   uniform vec2 uBandA;
   uniform vec2 uBandB;
   uniform float uShapeAlphaA;
@@ -144,14 +146,15 @@ const VERTEX = /* glsl */ `
     // never bigger than a few pixels, so nothing turns into a blurry blob up close
     gl_PointSize = min(uSize * (0.45 + position.y * 0.9) * (1.0 + chaos * 0.25 + uBeat * 0.3) * uViewH / depth, uViewH * 0.0042);
 
-    // quieter over the text on the left
+    // quieter over the text: on the left, or on the right when a section is flipped
     float ndcX = clip.x / clip.w;
-    float left = mix(uLeftA, uLeftB, m);
-    float calm = mix(left, 1.0, smoothstep(-0.55, 0.2, ndcX));
+    float calmA = mix(uLeftA, 1.0, smoothstep(-0.55, 0.2, ndcX * uDirA));
+    float calmB = mix(uLeftB, 1.0, smoothstep(-0.55, 0.2, ndcX * uDirB));
+    float calm = mix(calmA, calmB, m);
     // on phones, only inside the section's art slot (bottom, top in ndc y)
     float ndcY = clip.y / clip.w;
     vec2 band = mix(uBandA, uBandB, m);
-    calm *= smoothstep(band.x - 0.1, band.x + 0.06, ndcY) * (1.0 - smoothstep(band.y - 0.06, band.y + 0.1, ndcY));
+    calm *= smoothstep(band.x - 0.04, band.x + 0.1, ndcY) * (1.0 - smoothstep(band.y - 0.1, band.y + 0.03, ndcY));
     // fade out right in front of the lens and far away
     float near = smoothstep(2.5, 7.0, depth);
     float far = 1.0 - smoothstep(26.0, 40.0, depth);
@@ -224,6 +227,8 @@ export default function Field({ found, dark, reduced }: { found: Found[]; dark: 
           uTurnB: { value: new THREE.Vector2() },
           uLeftA: { value: 0.3 },
           uLeftB: { value: 0.3 },
+          uDirA: { value: 1 },
+          uDirB: { value: 1 },
           uBandA: { value: new THREE.Vector2(-9, 9) },
           uBandB: { value: new THREE.Vector2(-9, 9) },
           uShapeAlphaA: { value: 1 },
@@ -283,11 +288,20 @@ export default function Field({ found, dark, reduced }: { found: Found[]; dark: 
     u.uAlpha.value = f.portrait ? 0.45 : 0.62
 
     const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2))
-    const place = (i: number, c: THREE.Vector3, turn: THREE.Vector2, band: THREE.Vector2, alpha: { value: number }) => {
+    const place = (
+      i: number,
+      c: THREE.Vector3,
+      turn: THREE.Vector2,
+      band: THREE.Vector2,
+      alpha: { value: number },
+      dir: { value: number },
+    ) => {
       const def = SHAPES[SHAPE_ORDER[shapeOf[i] ?? 0]]
       const hw = tanH * f.aspect * def.depth
-      const x = f.portrait ? 0 : def.place === 'side' ? hw * (def.right ?? 0.44) : def.place === 'wide' ? hw * 0.12 : 0
-      alpha.value = def.alpha ?? 1
+      const side = found[i]?.side ?? 1
+      dir.value = f.portrait ? 1 : side
+      const x = f.portrait ? 0 : (def.place === 'side' ? hw * (def.right ?? 0.44) : def.place === 'wide' ? hw * 0.12 : 0) * side
+      alpha.value = f.portrait && def.phone === false ? 0 : (def.alpha ?? 1)
       c.set(x, def.y * (def.depth / CAM_DIST) * 0.6, -def.depth)
       turn.set(def.tilt, def.spin)
       band.set(-9, 9)
@@ -305,8 +319,8 @@ export default function Field({ found, dark, reduced }: { found: Found[]; dark: 
     if (n) {
       u.uFrom.value = shapeOf[i0]
       u.uTo.value = shapeOf[i1]
-      u.uLeftA.value = place(i0, u.uCenterA.value, u.uTurnA.value, u.uBandA.value, u.uShapeAlphaA)
-      u.uLeftB.value = place(i1, u.uCenterB.value, u.uTurnB.value, u.uBandB.value, u.uShapeAlphaB)
+      u.uLeftA.value = place(i0, u.uCenterA.value, u.uTurnA.value, u.uBandA.value, u.uShapeAlphaA, u.uDirA)
+      u.uLeftB.value = place(i1, u.uCenterB.value, u.uTurnB.value, u.uBandB.value, u.uShapeAlphaB, u.uDirB)
       // brighter points over the dark listening room
       const night = THREE.MathUtils.lerp(dark[i0] ?? 0, dark[i1] ?? 0, mix)
       u.uColA.value.copy(colA[0]).lerp(colA[1], night)

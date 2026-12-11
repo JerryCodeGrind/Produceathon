@@ -78,7 +78,7 @@ export default function Waves({ near }: StationProps) {
     m.instanceMatrix.needsUpdate = true
     m.instanceColor!.needsUpdate = true
     if (group.current) {
-      group.current.rotation.y += (-0.35 + state.pointer.x * 0.1 - group.current.rotation.y) * 0.04
+      group.current.rotation.y += (-0.35 * side.dir + state.pointer.x * 0.1 - group.current.rotation.y) * 0.04
     }
   })
 
@@ -89,7 +89,7 @@ export default function Waves({ near }: StationProps) {
   }
 
   return (
-    <group ref={group} position={[side.x, side.y - 0.4, 0]} rotation={[0.6, -0.35, 0]} scale={side.s * 0.9}>
+    <group ref={group} position={[side.x, side.y - 0.4, 0]} rotation={[0.6, -0.35 * side.dir, 0]} scale={side.s * 0.9}>
       <instancedMesh
         ref={mesh}
         args={[undefined, undefined, COLS * ROWS]}

@@ -81,7 +81,7 @@ export default function VenueStation({ near }: StationProps) {
   const drag = useRef<{ x: number; yaw: number } | null>(null)
   const ring = useRef<THREE.Mesh>(null)
 
-  const base = side.s * (side.portrait ? 0.2 : 0.27)
+  const base = side.s * (side.portrait ? 0.2 : 0.245)
   const active = ZONES.find((z) => z.id === zone)
 
   useFrame((state, rawDt) => {
@@ -108,9 +108,9 @@ export default function VenueStation({ near }: StationProps) {
     g.quaternion.copy(q)
     g.scale.setScalar(s)
     v.copy(focal.current).multiplyScalar(s).applyQuaternion(q)
-    // a focused zone sits a little right of centre, away from the text
-    const nudge = active && !side.portrait ? 0.3 : 0
-    g.position.set(side.x + nudge - v.x, side.y - 0.35 - v.y + Math.sin(state.clock.elapsedTime * 0.5) * 0.04, -1 - v.z)
+    // a focused zone sits a little off centre, away from the text
+    const nudge = active && !side.portrait ? 0.3 * side.dir : 0
+    g.position.set(side.x + nudge - v.x, side.y - 0.55 - v.y + Math.sin(state.clock.elapsedTime * 0.5) * 0.04, -1 - v.z)
 
     // a glowing ring on the floor under the focused zone
     const r = ring.current

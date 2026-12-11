@@ -6,7 +6,7 @@ import { Environment, Lightformer } from '@react-three/drei'
 import { usePathname } from 'next/navigation'
 import * as THREE from 'three'
 import { live } from './store'
-import { CAM_DIST, FOV, VIOLET, useFrameSize } from './frame'
+import { CAM_DIST, FOV, SideContext, sideOf, VIOLET, useFrameSize } from './frame'
 import { SPACING, stationPos, usePath } from './path'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import Field from './Field'
@@ -19,7 +19,6 @@ import Awards from './stations/Awards'
 import VenueStation from './stations/VenueStation'
 import Portrait from './stations/Portrait'
 import Orbs from './stations/Orbs'
-import Needle from './stations/Needle'
 
 export type StationProps = { index: number; near: boolean }
 
@@ -36,10 +35,12 @@ export const STATIONS: Record<string, { C: ComponentType<StationProps>; bg: stri
   venue: { C: VenueStation, bg: '#F1EFEC' },
   portrait: { C: Portrait, bg: '#EEECF6' },
   orbs: { C: Orbs, bg: '#F4F3F0' },
-  needle: { C: Needle, bg: '#F4F3F0' },
+  // the application page keeps it quiet: no centrepiece, just the field
+  apply: { C: () => null, bg: '#F4F3F0' },
 }
 
-export type Found = { name: string; el: HTMLElement }
+/** A station on the page: its name, its section, and which side its scene is on (1 right, -1 left). */
+export type Found = { name: string; el: HTMLElement; side: number }
 
 const hsl = { h: 0, s: 0, l: 0 }
 
@@ -55,7 +56,7 @@ function useFound(): Found[] {
       setFound((prev) =>
         prev.length === els.length && prev.every((p, i) => p.el === els[i])
           ? prev
-          : els.map((el) => ({ name: el.dataset.station!, el })),
+          : els.map((el) => ({ name: el.dataset.station!, el, side: sideOf(el) })),
       )
     }
     read()
@@ -173,6 +174,14 @@ function Rig({ found, reduced }: { found: Found[]; reduced: boolean }) {
       cam.updateProjectionMatrix()
     }
 
+    // a page without stations: the nav goes back to its own colours
+    if (!colors.length && navTone.current) {
+      const nav = document.querySelector<HTMLElement>('.nav')
+      nav?.style.removeProperty('--world-bg')
+      nav?.classList.remove('is-dark')
+      navTone.current = ''
+    }
+
     // fog fades between the two nearest dimensions
     if (colors.length) {
       const i0 = Math.min(n - 1, Math.floor(live.t))
@@ -267,17 +276,20 @@ function Stations({ found }: { found: Found[] }) {
         if (r.height > 0) y = (0.5 - (r.top + r.height / 2) / vh) * 2 * frame.hh
       }
       // as you scroll on, a scene travels along with you for a moment and folds away
-      // into its spot, so you never fly through it; the next one grows in as you arrive
+      // into its spot, so you never fly through it. The next one swings in from the
+      // outer edge of its side and turns to face you as it lands.
       // (the hero's physics world stays as it is)
       const d = live.t - i
       const still = frame.portrait || found[i].name === 'studio'
       const k = still ? 0 : d > 0 ? THREE.MathUtils.smoothstep(d, 0.04, 0.6) : THREE.MathUtils.smoothstep(-d, 0.12, 0.85)
       const sc = Math.max(0.001, 1 - k)
-      const ax = frame.hw * 0.43
+      const side = found[i].side
+      const ax = frame.hw * 0.43 * side
       g.scale.setScalar(sc)
-      g.position.x = ax * (1 - sc)
+      g.position.x = ax * (1 - sc) + (d > 0 ? 0 : side * k * frame.hw * 0.14)
       g.position.y = y + (d > 0 ? 1 : -1) * k * 1.2
       g.position.z = still || d <= 0 ? 0 : -Math.min(d, 1) * SPACING * 0.9
+      g.rotation.y = side * k * (d > 0 ? -0.3 : 0.55)
     })
 
     let near = 0
@@ -305,9 +317,11 @@ function Stations({ found }: { found: Found[] }) {
                 lifts.current[i] = g
               }}
             >
-              <Suspense fallback={null}>
-                <C index={i} near={near} />
-              </Suspense>
+              <SideContext.Provider value={f.side}>
+                <Suspense fallback={null}>
+                  <C index={i} near={near} />
+                </Suspense>
+              </SideContext.Provider>
             </group>
           </group>
         )
@@ -354,6 +368,7 @@ const STREAK_VERTEX = /* glsl */ `
   attribute float aEnd;
   uniform float uStretch;
   uniform float uAlpha;
+  uniform vec3 uSides;
   varying float vAlpha;
   void main() {
     vec3 p = position;
@@ -364,8 +379,11 @@ const STREAK_VERTEX = /* glsl */ `
     gl_Position = clip;
     float depth = -mv.z;
     float ndcX = clip.x / clip.w;
-    // quiet over the text on the left, gone up close and far away
-    float side = mix(0.15, 1.0, smoothstep(-0.5, 0.15, ndcX));
+    // quiet over the text (on the left, or the right in a flipped section),
+    // gone up close and far away. uSides: the two sections' sides and how far between
+    float qa = smoothstep(-0.5, 0.15, ndcX * uSides.x);
+    float qb = smoothstep(-0.5, 0.15, ndcX * uSides.y);
+    float side = mix(0.15, 1.0, mix(qa, qb, uSides.z));
     float range = smoothstep(1.5, 5.0, depth) * (1.0 - smoothstep(24.0, 40.0, depth));
     vAlpha = uAlpha * side * range * (1.0 - aEnd);
   }
@@ -385,7 +403,8 @@ const STREAK_FRAGMENT = /* glsl */ `
  * stretched back along the path, longer the faster you scroll. At rest they
  * shrink to nothing.
  */
-function Streaks({ count, reduced }: { count: number; reduced: boolean }) {
+function Streaks({ sides, reduced }: { sides: number[]; reduced: boolean }) {
+  const count = sides.length
   const path = usePath(count)
   const geometry = useMemo(() => {
     const N = 260 + count * 70
@@ -411,7 +430,12 @@ function Streaks({ count, reduced }: { count: number; reduced: boolean }) {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: { uStretch: { value: 0 }, uAlpha: { value: 0 }, uColor: { value: new THREE.Color(VIOLET) } },
+        uniforms: {
+          uStretch: { value: 0 },
+          uAlpha: { value: 0 },
+          uSides: { value: new THREE.Vector3(1, 1, 0) },
+          uColor: { value: new THREE.Color(VIOLET) },
+        },
         vertexShader: STREAK_VERTEX,
         fragmentShader: STREAK_FRAGMENT,
         transparent: true,
@@ -438,12 +462,17 @@ function Streaks({ count, reduced }: { count: number; reduced: boolean }) {
     const u = material.uniforms
     u.uStretch.value = THREE.MathUtils.clamp(sp * SPACING * 0.05, -5, 5)
     u.uAlpha.value = THREE.MathUtils.smoothstep(Math.abs(sp), 0.12, 1.2) * 0.45
+    const n = sides.length
+    const t = Math.min(Math.max(0, n - 1), Math.max(0, live.t))
+    const i0 = Math.floor(t)
+    u.uSides.value.set(sides[i0] ?? 1, sides[Math.min(n - 1, i0 + 1)] ?? 1, t - i0)
   })
   return <lineSegments geometry={geometry} material={material} frustumCulled={false} />
 }
 
 export default function World() {
   const found = useFound()
+  const sides = useMemo(() => found.map((f) => f.side), [found])
   const reduced = usePrefersReducedMotion()
   const [source, setSource] = useState<HTMLElement | null>(null)
   useEffect(() => {
@@ -478,10 +507,10 @@ export default function World() {
         </Environment>
       </Suspense>
       <Stations found={found} />
-      <Drifters count={found.length} />
+      <Drifters sides={sides} />
       <Field found={found} dark={found.map((f) => (new THREE.Color(STATIONS[f.name].bg).getHSL(hsl).l < 0.2 ? 1 : 0))} reduced={reduced} />
       <Dust count={found.length} reduced={reduced} />
-      <Streaks count={found.length} reduced={reduced} />
+      <Streaks sides={sides} reduced={reduced} />
     </Canvas>
   )
 }

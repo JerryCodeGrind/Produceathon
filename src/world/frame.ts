@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 
@@ -23,18 +23,31 @@ export function useFrameSize() {
 }
 
 /**
- * Where a station's centrepiece sits: to the right of the text on wide
- * screens. On tall screens it's centred and smaller, and the world moves it
- * into the section's .stage__art slot.
+ * Which side of the screen a station's scene is on: 1 = right (text on the
+ * left), -1 = left (the section has .stage--flip and its text is on the
+ * right). The world provides it around each station.
+ */
+export const SideContext = createContext(1)
+
+/** 1 if a section's scene goes on the right, -1 if on the left. */
+export const sideOf = (el: Element) => (el.classList.contains('stage--flip') ? -1 : 1)
+
+/**
+ * Where a station's centrepiece sits: beside the text on wide screens, on
+ * whichever side the section leaves free. On tall screens it's centred and
+ * smaller, and the world moves it into the section's .stage__art slot.
+ * `dir` is the side (1 right, -1 left): stations multiply their sideways
+ * turns and offsets by it, so a scene on the left faces the middle too.
  */
 export function useSide(fraction = 0.44) {
   const f = useFrameSize()
+  const side = useContext(SideContext)
   return useMemo(
     () =>
       f.portrait
-        ? { x: 0, y: 0, s: Math.min(0.62, f.hw / 3.3), portrait: true }
-        : { x: f.hw * fraction, y: -0.1, s: Math.min(1, f.hw / 5.8), portrait: false },
-    [f, fraction],
+        ? { x: 0, y: 0, s: Math.min(0.62, f.hw / 3.3), portrait: true, dir: 1 }
+        : { x: f.hw * fraction * side, y: -0.1, s: Math.min(1, f.hw / 5.8), portrait: false, dir: side },
+    [f, fraction, side],
   )
 }
 

@@ -6,7 +6,6 @@
    ───────────────────────────────────────────────────────────── */
 :root {
   --bg: #f4f3f0;
-  --bg-2: #eceae5;
   --surface: #fbfbf9;
   --ink: #141414;
   --ink-2: #57534d;
@@ -17,14 +16,6 @@
   --accent: #6a4cff;
   --accent-2: #5737f2;
   --accent-soft: rgba(106, 76, 255, 0.1);
-
-  /* the "device" surfaces (jam room) */
-  --dark: #151515;
-  --dark-2: #1c1c1d;
-  --dark-3: #262627;
-  --dark-line: rgba(255, 255, 255, 0.08);
-  --dark-text: #ecebe6;
-  --dark-text-2: #8f8b84;
 
   --font-sans: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
@@ -101,6 +92,14 @@ h4 {
   line-height: 1.02;
   letter-spacing: -0.04em;
   margin: 0;
+  text-wrap: balance;
+}
+/* no lonely last words */
+p,
+li,
+dd,
+blockquote {
+  text-wrap: pretty;
 }
 
 /* the playful accent: an italic serif word inside a headline */
@@ -159,10 +158,12 @@ p {
   margin: 22px 0 0;
   max-width: 14ch;
 }
-.section-lede {
-  margin-top: 22px;
-  max-width: 520px;
-  font-size: clamp(17px, 1.4vw, 19px);
+/* a quieter line right under a headline */
+.lede {
+  margin-top: 24px;
+  font-size: clamp(19px, 1.55vw, 22px);
+  line-height: 1.42;
+  letter-spacing: -0.018em;
   color: var(--ink-2);
 }
 
@@ -192,25 +193,15 @@ p {
   border-color: var(--ink);
   color: var(--bg);
 }
-.btn--primary,
-.btn--lime {
+.btn--primary {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
 }
-.btn--primary:hover,
-.btn--lime:hover {
+.btn--primary:hover {
   background: var(--accent-2);
   border-color: var(--accent-2);
   color: #fff;
-}
-.btn--ink {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
-}
-.btn--ink:hover {
-  background: #000;
 }
 .btn--sm {
   height: 38px;
@@ -222,28 +213,6 @@ p {
 }
 .btn:hover .arrow {
   transform: translateX(3px);
-}
-
-/* small hairline tag */
-.sticker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
 }
 
 /* ── the 3D world ────────────────────────────────────
@@ -270,9 +239,11 @@ body.is-pointing {
   cursor: pointer;
 }
 
-/* A full-height section. Its words stay in the left column and its scene
-   sits on the right, so the two never overlap. On tall screens the scene
-   gets its own slot in the page instead (.stage__art) and scrolls with it. */
+/* A full-height section. Its words stay in one column and its scene sits
+   beside them, so the two never overlap. Sections take turns: text on the
+   left, then (.stage--flip) text on the right with the scene on the left.
+   On tall screens the scene gets its own slot in the page instead
+   (.stage__art) and scrolls with it. */
 .stage {
   min-height: 100svh;
 }
@@ -314,6 +285,12 @@ body.is-pointing {
   }
   .section--dark {
     --veil: rgba(18, 17, 23, 0.5);
+  }
+  .stage--flip .stage__col {
+    margin-left: auto;
+  }
+  .has-world .stage--flip .stage__col::before {
+    inset: -88px -96px -88px -120px;
   }
 }
 .stage__art {
@@ -424,30 +401,6 @@ body.is-pointing {
   transform: none;
 }
 
-.canvas-fallback {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @keyframes notesIn {
   from {
     opacity: 0;

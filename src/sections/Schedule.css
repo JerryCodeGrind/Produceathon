@@ -1,7 +1,54 @@
+/* Saturday / Sunday: two words you click between */
+.days {
+  display: flex;
+  gap: 28px;
+  margin-top: 44px;
+  border-bottom: 1px solid var(--line);
+}
+.days button {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 0 12px;
+  font-size: clamp(22px, 2vw, 27px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--ink-3);
+  transition: color 0.2s;
+}
+.days button:hover,
+.days button.is-on {
+  color: var(--ink);
+}
+.days button .mono {
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.days button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--ease-out);
+}
+.days button.is-on::after {
+  transform: none;
+}
+
 .agenda {
   list-style: none;
   margin: 18px 0 0;
   padding: 0;
+  animation: notesIn 0.4s var(--ease-out);
 }
 .agenda li {
   display: grid;
@@ -19,6 +66,12 @@
   transition: color 0.2s;
 }
 .agenda li.is-active,
-.agenda li.is-active time {
+.agenda li.is-active time,
+.agenda li.is-active .quiet {
   color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .agenda {
+    animation: none;
+  }
 }

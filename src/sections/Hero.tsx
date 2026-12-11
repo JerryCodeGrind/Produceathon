@@ -21,7 +21,6 @@ export default function Hero() {
 
   return (
     <section className="hero" data-station="studio">
-
       <div className="hero__content wrap">
         <p className="hero__meta mono">
           <span>{EVENT.dateLabel}</span>

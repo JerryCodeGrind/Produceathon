@@ -9,17 +9,21 @@ import Venue from '../sections/Venue'
 import Team from '../sections/Team'
 import Faq from '../sections/Faq'
 
-/** The whole event on one page. Each section has its own 3D scene behind it. */
+/**
+ * The whole event on one page. Each section has its own 3D scene beside it,
+ * and they take turns: text on the left, then on the right (`flip`), so each
+ * scene swings in from a new side as you scroll.
+ */
 export default function Home() {
   return (
     <>
       <Hero />
       <About />
-      <Schedule />
+      <Schedule flip />
       <Listen />
-      <Prizes />
+      <Prizes flip />
       <Venue />
-      <Team />
+      <Team flip />
       <Faq />
     </>
   )
